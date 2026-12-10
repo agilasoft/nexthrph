@@ -15,6 +15,8 @@ import json
 import os
 from datetime import date, timedelta
 
+from nexthrph.payroll_amounts import basic_pay_formula
+
 APP_ROOT = os.path.dirname(__file__)
 FIXTURES = os.path.join(APP_ROOT, "fixtures")
 DATA = os.path.join(APP_ROOT, "data")
@@ -587,9 +589,13 @@ def salary_components() -> list[dict]:
 		"Basic Pay",
 		"BASIC",
 		"Earning",
-		"Monthly base on Structure A, Depends on Payment Days. The implied daily "
-		"rate for premiums is monthly basic times 12, divided by Company eemr_factor "
-		"(default 365), divided by 8. That rate is not a component formula.",
+		"Depends on Payment Days. Bimonthly structure rows use the formula base / 2, "
+		"because Frappe scales this flag by the days inside the slip and a full "
+		"cutoff would otherwise pay the whole monthly assignment. The monthly "
+		"managerial structure uses base. This component has no formula of its own. "
+		"The implied daily rate for premiums is monthly basic times 12, divided by "
+		"Company eemr_factor (default 365), divided by 8. That rate is not a "
+		"component formula.",
 		tax=True,
 		payment_days=True,
 	)
@@ -1113,6 +1119,12 @@ def workflow_states() -> list[dict]:
 			"workflow_state_name": "PH Submitted",
 			"style": "Success",
 		},
+		{
+			"doctype": "Workflow State",
+			"name": "PH Cancelled",
+			"workflow_state_name": "PH Cancelled",
+			"style": "Danger",
+		},
 	]
 
 
@@ -1127,6 +1139,7 @@ def workflow_actions() -> list[dict]:
 			"PH Send for Review",
 			"PH Submit Payroll",
 			"PH Return to Preparer",
+			"PH Cancel Payroll",
 		)
 	]
 
@@ -1161,6 +1174,12 @@ def workflows() -> list[dict]:
 					"doc_status": "1",
 					"allow_edit": "HR Manager",
 				},
+				{
+					"doctype": "Workflow Document State",
+					"state": "PH Cancelled",
+					"doc_status": "2",
+					"allow_edit": "HR Manager",
+				},
 			],
 			"transitions": [
 				{
@@ -1184,6 +1203,14 @@ def workflows() -> list[dict]:
 					"state": "PH Pending Review",
 					"action": "PH Return to Preparer",
 					"next_state": "PH Draft",
+					"allowed": "HR Manager",
+					"allow_self_approval": 1,
+				},
+				{
+					"doctype": "Workflow Transition",
+					"state": "PH Submitted",
+					"action": "PH Cancel Payroll",
+					"next_state": "PH Cancelled",
 					"allowed": "HR Manager",
 					"allow_self_approval": 1,
 				},
@@ -1231,13 +1258,13 @@ def withholding_tables() -> list[dict]:
 	]
 
 
-def _earning(component: str, abbr: str) -> dict:
+def _earning(component: str, abbr: str, payroll_frequency: str) -> dict:
 	return {
 		"doctype": "Salary Detail",
 		"salary_component": component,
 		"abbr": abbr,
 		"amount_based_on_formula": 1,
-		"formula": "base",
+		"formula": basic_pay_formula(payroll_frequency),
 		"amount": 0,
 	}
 
@@ -1261,7 +1288,7 @@ def salary_structures() -> list[dict]:
 			"currency": "PHP",
 			"is_active": "Yes",
 			"salary_slip_based_on_timesheet": 0,
-			"earnings": [_earning("Basic Pay", "BASIC")],
+			"earnings": [_earning("Basic Pay", "BASIC", "Bimonthly")],
 			"deductions": [_deduction("Withholding Tax on Compensation", "WHT")],
 			"employer_contributions": [],
 		},
@@ -1272,7 +1299,7 @@ def salary_structures() -> list[dict]:
 			"currency": "PHP",
 			"is_active": "Yes",
 			"salary_slip_based_on_timesheet": 0,
-			"earnings": [_earning("Basic Pay (MWE)", "BASIC_MWE")],
+			"earnings": [_earning("Basic Pay (MWE)", "BASIC_MWE", "Bimonthly")],
 			"deductions": [_deduction("Withholding Tax on Compensation", "WHT")],
 			"employer_contributions": [],
 		},
@@ -1283,7 +1310,7 @@ def salary_structures() -> list[dict]:
 			"currency": "PHP",
 			"is_active": "Yes",
 			"salary_slip_based_on_timesheet": 0,
-			"earnings": [_earning("Basic Pay", "BASIC")],
+			"earnings": [_earning("Basic Pay", "BASIC", "Monthly")],
 			"deductions": [_deduction("Withholding Tax on Compensation", "WHT")],
 			"employer_contributions": [],
 		},

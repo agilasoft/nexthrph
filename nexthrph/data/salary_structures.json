@@ -12,7 +12,7 @@
         "salary_component": "Basic Pay",
         "abbr": "BASIC",
         "amount_based_on_formula": 1,
-        "formula": "base",
+        "formula": "base / 2",
         "amount": 0
       }
     ],
@@ -40,7 +40,7 @@
         "salary_component": "Basic Pay (MWE)",
         "abbr": "BASIC_MWE",
         "amount_based_on_formula": 1,
-        "formula": "base",
+        "formula": "base / 2",
         "amount": 0
       }
     ],

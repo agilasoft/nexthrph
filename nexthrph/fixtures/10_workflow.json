@@ -26,6 +26,12 @@
         "state": "PH Submitted",
         "doc_status": "1",
         "allow_edit": "HR Manager"
+      },
+      {
+        "doctype": "Workflow Document State",
+        "state": "PH Cancelled",
+        "doc_status": "2",
+        "allow_edit": "HR Manager"
       }
     ],
     "transitions": [
@@ -50,6 +56,14 @@
         "state": "PH Pending Review",
         "action": "PH Return to Preparer",
         "next_state": "PH Draft",
+        "allowed": "HR Manager",
+        "allow_self_approval": 1
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "PH Submitted",
+        "action": "PH Cancel Payroll",
+        "next_state": "PH Cancelled",
         "allowed": "HR Manager",
         "allow_self_approval": 1
       }

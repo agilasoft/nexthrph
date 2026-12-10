@@ -13,6 +13,13 @@ from typing import Any
 import frappe
 from frappe.utils import getdate, today
 
+from nexthrph.company_scope import (
+	income_tax_slab_name,
+	payroll_period_name,
+	record_status,
+	structure_name,
+)
+
 
 def install_for_company(company: str) -> dict[str, Any]:
 	"""Draft Structure A, the MWE variant, and the managerial variant.
@@ -34,12 +41,14 @@ def install_for_company(company: str) -> dict[str, Any]:
 	skipped: list[str] = []
 
 	for row in _load_json("salary_structures.json"):
-		name = row["name"]
-		if frappe.db.exists("Salary Structure", name):
+		name = structure_name(row["name"], company)
+		if _claim("Salary Structure", name, company) == "same":
 			already_present["structures"].append(name)
 			continue
-		doc = frappe.get_doc(row)
-		doc.company = company
+		payload = dict(row)
+		payload["name"] = name
+		payload["company"] = company
+		doc = frappe.get_doc(payload)
 		doc.insert(ignore_permissions=True)
 		created["structures"].append(doc.name)
 
@@ -48,7 +57,7 @@ def install_for_company(company: str) -> dict[str, Any]:
 		y = year + offset
 		start = f"{y}-01-01"
 		end = f"{y}-12-31"
-		period_name = f"PH Calendar {y}"
+		period_name = payroll_period_name(y, company)
 		_ensure_payroll_period(
 			company, period_name, start, end, created, already_present, skipped
 		)
@@ -84,8 +93,8 @@ def create_income_tax_slab_from_register(
 	if table.standard_tax_exemption_amount:
 		frappe.throw("Standard Tax Exemption Amount must stay 0.")
 
-	slab_name = f"PH Compensation Tax {table.effective_from}"
-	if frappe.db.exists("Income Tax Slab", slab_name):
+	slab_name = income_tax_slab_name(table.effective_from, company)
+	if _claim("Income Tax Slab", slab_name, company) == "same":
 		return {"created": None, "already_present": slab_name}
 
 	slabs = []
@@ -147,7 +156,7 @@ def _ensure_payroll_period(
 	already_present: dict[str, list[str]],
 	skipped: list[str],
 ) -> None:
-	if frappe.db.exists("Payroll Period", period_name):
+	if _claim("Payroll Period", period_name, company) == "same":
 		already_present["payroll_periods"].append(period_name)
 		return
 	if _period_overlaps("Payroll Period", company, start, end):
@@ -221,6 +230,23 @@ def _period_overlaps(doctype: str, company: str, start: str, end: str) -> list:
 		""",
 		{"company": company, "start": start, "end": end},
 	)
+
+
+def _claim(doctype: str, name: str, company: str) -> str:
+	"""Return ``same`` when this company already has ``name``.
+
+	A name that belongs to another company is an error. Skipping it would leave
+	the second company without the record.
+	"""
+	exists = bool(frappe.db.exists(doctype, name))
+	existing_company = frappe.db.get_value(doctype, name, "company") if exists else None
+	status = record_status(exists, existing_company, company)
+	if status == "other":
+		frappe.throw(
+			f"{doctype} {name} belongs to {existing_company or 'another company'}, "
+			f"not {company}. Install was not treated as done."
+		)
+	return status
 
 
 def _load_json(filename: str) -> Any:

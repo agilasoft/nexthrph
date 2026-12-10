@@ -27,7 +27,7 @@ bench --site your-site execute nexthrph.setup.install_for_company \
   --kwargs "{'company': 'Your Company'}"
 ```
 
-That command saves three **draft** salary structures (it does not submit them), a calendar-year Payroll Period for this year and the next, and matching Leave Periods. Leave periods are inactive until you activate the calendar year you will allocate against. If a period overlaps one the company already has, that one is skipped and named in the return value.
+That command saves three **draft** salary structures for that company (it does not submit them), a calendar-year Payroll Period for this year and the next, and matching Leave Periods. Structure names, Payroll Period names, and the later Income Tax Slab name include the company, so a second PHP company gets its own records. A name that already belongs to another company is an error, not a successful skip. Leave periods are inactive until you activate the calendar year you will allocate against. If a period overlaps one the company already has, that one is skipped and named in the return value.
 
 Do not run `bench export-fixtures` for this app. The fixture list is not hooked to export, so a partial site cannot overwrite these files. Regenerate them from the generator if you change the catalog:
 
@@ -50,19 +50,21 @@ The unit tests do not need a site. They fail if a peso grid, a tax bracket, or a
 
 **Holiday lists.** `PH Fixed Regular 2026` and `PH Fixed Regular 2027` contain only the fixed-date regular holidays from the package's Article 94 list, including National Heroes Day as the last Monday of August. Movable regular holidays and special non-working days are not on the list. Weekly offs are not generated. Do not create a Holiday List Assignment until the year's proclamation is loaded and `list_complete` is checked. Special working days stay off the list.
 
-**Salary components.** The catalog in the package: basic, COLA, de minimis items, premiums, 13th month, separation and retirement, employee deductions, employer contributions, and withholding. Amounts are 0 and formulas are empty, except that the three structures pay basic as `base`. `Taxable Fixed Allowance` is disabled until the allowance list is signed. Hazard pay is not created. Minimum-wage components are separate records (`BASIC_MWE`, and twins for COLA and the premiums) because current Frappe HR stores Is Tax Applicable on the component and the structure row copies it read-only.
+**Salary components.** The catalog in the package: basic, COLA, de minimis items, premiums, 13th month, separation and retirement, employee deductions, employer contributions, and withholding. Component amounts are 0 and component formulas are empty. The structure rows pay basic: bimonthly structures use `base / 2`, and the monthly managerial structure uses `base`. `Taxable Fixed Allowance` is disabled until the allowance list is signed. Hazard pay is not created. Minimum-wage components are separate records (`BASIC_MWE`, and twins for COLA and the premiums) because current Frappe HR stores Is Tax Applicable on the component and the structure row copies it read-only.
 
 **Salary structures (drafts, after `install_for_company`).**
 
 | Structure | Frequency | Earnings | Deductions |
 | --- | --- | --- | --- |
-| PH Monthly-Paid Rank and File | Bimonthly | Basic Pay = `base` | Withholding tax |
-| PH Monthly-Paid MWE | Bimonthly | Basic Pay (MWE) = `base` | Withholding tax |
+| PH Monthly-Paid Rank and File | Bimonthly | Basic Pay = `base / 2` | Withholding tax |
+| PH Monthly-Paid MWE | Bimonthly | Basic Pay (MWE) = `base / 2` | Withholding tax |
 | PH Managerial | Monthly | Basic Pay = `base` | Withholding tax |
+
+`base` is the monthly amount on the Salary Structure Assignment. Frappe then multiplies a component that Depends on Payment Days by `payment_days / total_working_days` of that slip. On a 1st–15th or 16th–end slip those days are the cutoff, so a full cutoff has ratio 1. `base` alone would pay the whole month twice and the tax projection would treat each half as one of 24 periods. `base / 2` pays half the monthly assignment on a full cutoff. An absence still scales that half. The formula does not divide by payment days again. Two full cutoffs annualize as 24 × (monthly / 2) = 12 monthly salaries. The installed names look like `PH Monthly-Paid Rank and File - Your Company`.
 
 No daily-paid structure. No COLA, allowance, de minimis, premium, 13th-month, or statutory component on the structure. SSS, PhilHealth, and Pag-IBIG are Additional Salary on the **second** bimonthly cutoff only, for the full month, after the official figures exist. A monthly managerial payroll uses the same pattern until the PhilHealth and Pag-IBIG fields are transcribed; SSS is never a percent of basic.
 
-**Other master data.** Notifications to HR Manager 30 days before `probation_end_date`, and on `regularization_review_date`. They do not change the employment type. Workflow `PH Payroll Entry Review` is **inactive**. When you activate it, HR User sends the entry for review and a different user with HR Manager submits (`allow_self_approval` is off on that transition). Confirm the installed Payroll Entry accepts a workflow before activating it.
+**Other master data.** Notifications to HR Manager 30 days before `probation_end_date`, and on `regularization_review_date`. They do not change the employment type. Workflow `PH Payroll Entry Review` is **inactive**. When you activate it, HR User sends the entry for review and a different user with HR Manager submits (`allow_self_approval` is off on that transition). HR Manager cancels a submitted entry with `PH Cancel Payroll`, which moves it to `PH Cancelled` (docstatus 2). Frappe rejects a cancel that leaves the entry on `PH Submitted`, because that state still requires docstatus 1. Confirm the installed Payroll Entry accepts a workflow before activating it.
 
 **Registers with no figures.**
 
@@ -78,7 +80,7 @@ bench --site your-site execute nexthrph.setup.create_income_tax_slab_from_regist
   --kwargs "{'company': 'Your Company'}"
 ```
 
-The command refuses to run when the register has no rows. It creates a **draft** Income Tax Slab in PHP with exemption amount 0 and no cess. It does not submit the slab. Assign that slab to every salary structure assignment once withholding is in use, including employees whose tax is zero.
+The command refuses to run when the register has no rows. It creates a **draft** Income Tax Slab in PHP with exemption amount 0 and no cess. The slab name includes the company and the table's effective date. It does not submit the slab. Assign that slab to every salary structure assignment once withholding is in use, including employees whose tax is zero.
 
 ## Defaults used where the employer has not chosen
 

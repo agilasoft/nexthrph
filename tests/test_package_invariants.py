@@ -10,6 +10,18 @@ import unittest
 
 from nexthrph import gaps
 from nexthrph.build_fixtures import write_all
+from nexthrph.company_scope import (
+	income_tax_slab_name,
+	payroll_period_name,
+	record_status,
+	structure_name,
+)
+from nexthrph.payroll_amounts import (
+	amount_after_payment_days,
+	annualized_from_period,
+	basic_pay_formula,
+	formula_amount,
+)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 FIXTURES = os.path.join(ROOT, "nexthrph", "fixtures")
@@ -189,7 +201,8 @@ class PackageInvariants(unittest.TestCase):
             self.assertEqual(earning_abbrs, allowed_earnings[name])
             self.assertEqual(deduction_abbrs, {"WHT"})
             for line in row["earnings"]:
-                self.assertEqual(line["formula"], "base")
+                self.assertEqual(line["formula"], basic_pay_formula(row["payroll_frequency"]))
+                self.assertNotIn("payment_days", line["formula"])
             for line in row["deductions"]:
                 self.assertNotIn("formula", line)
 
@@ -223,6 +236,71 @@ class PackageInvariants(unittest.TestCase):
         )
         self.assertEqual(submit["allow_self_approval"], 0)
         self.assertEqual(submit["allowed"], "HR Manager")
+        cancelled_states = [row for row in workflow["states"] if row["doc_status"] == "2"]
+        self.assertEqual(len(cancelled_states), 1)
+        self.assertEqual(cancelled_states[0]["state"], "PH Cancelled")
+        cancel = next(
+            row for row in workflow["transitions"] if row["action"] == "PH Cancel Payroll"
+        )
+        self.assertEqual(cancel["state"], "PH Submitted")
+        self.assertEqual(cancel["next_state"], "PH Cancelled")
+        self.assertEqual(cancel["allowed"], "HR Manager")
+        self.assertEqual(cancel["allow_self_approval"], 1)
+        state_names = {row["name"] for row in _load("08_workflow_state.json")}
+        action_names = {row["name"] for row in _load("09_workflow_action_master.json")}
+        self.assertIn("PH Cancelled", state_names)
+        self.assertIn("PH Cancel Payroll", action_names)
+
+    def test_bimonthly_basic_is_half_before_payment_days(self) -> None:
+        monthly = 30000
+        half = formula_amount(monthly, "Bimonthly")
+        self.assertEqual(basic_pay_formula("Bimonthly"), "base / 2")
+        self.assertEqual(basic_pay_formula("Monthly"), "base")
+        self.assertAlmostEqual(half, 15000, places=2)
+        first_cutoff = amount_after_payment_days(half, 15, 15)
+        second_cutoff = amount_after_payment_days(half, 16, 16)
+        self.assertAlmostEqual(first_cutoff, 15000, places=2)
+        self.assertAlmostEqual(second_cutoff, 15000, places=2)
+        self.assertAlmostEqual(first_cutoff + second_cutoff, monthly, places=2)
+        unpaid_day = amount_after_payment_days(half, 14, 15)
+        self.assertAlmostEqual(unpaid_day, 14000, places=2)
+        self.assertAlmostEqual(
+            annualized_from_period(first_cutoff, "Bimonthly"),
+            monthly * 12,
+            places=2,
+        )
+        full_month = amount_after_payment_days(formula_amount(monthly, "Monthly"), 30, 30)
+        self.assertAlmostEqual(full_month, monthly, places=2)
+        self.assertAlmostEqual(annualized_from_period(full_month, "Monthly"), monthly * 12, places=2)
+        self.assertAlmostEqual(
+            amount_after_payment_days(monthly, 29, 30),
+            29000,
+            places=2,
+        )
+
+    def test_second_company_gets_its_own_records(self) -> None:
+        templates = (
+            "PH Monthly-Paid Rank and File",
+            "PH Monthly-Paid MWE",
+            "PH Managerial",
+        )
+        alpha = "Alpha Philippines"
+        beta = "Beta Philippines"
+        for template in templates:
+            self.assertNotEqual(structure_name(template, alpha), structure_name(template, beta))
+            self.assertNotEqual(structure_name(template, alpha), template)
+        self.assertNotEqual(payroll_period_name(2026, alpha), payroll_period_name(2026, beta))
+        self.assertNotEqual(
+            income_tax_slab_name("2026-01-01", alpha),
+            income_tax_slab_name("2026-01-01", beta),
+        )
+        self.assertEqual(record_status(False, None, beta), "missing")
+        self.assertEqual(record_status(True, alpha, alpha), "same")
+        self.assertEqual(record_status(True, alpha, beta), "other")
+        self.assertEqual(record_status(True, None, beta), "other")
+        with self.assertRaises(ValueError):
+            structure_name(templates[0], "A" * 120)
+        _install_two_companies()
 
     def test_gaps_do_not_return_amounts(self) -> None:
         for fn in (
@@ -235,6 +313,201 @@ class PackageInvariants(unittest.TestCase):
         ):
             with self.assertRaises(NotImplementedError):
                 fn(base=20000)
+
+
+class _Bracket:
+    def __init__(self) -> None:
+        self.from_amount = 0
+        self.to_amount = 0
+        self.percent_deduction = 0
+
+
+class _ValidationError(Exception):
+    pass
+
+
+class _Doc:
+    def __init__(self, data: dict) -> None:
+        object.__setattr__(self, "_data", {})
+        for key, value in data.items():
+            setattr(self, key, value)
+
+    def __setattr__(self, key: str, value: object) -> None:
+        self._data[key] = value
+        object.__setattr__(self, key, value)
+
+    def insert(self, ignore_permissions: bool = True) -> "_Doc":
+        if not self._data.get("name"):
+            self.name = f"{self.doctype}-{len(_DB.rows) + 1}"
+        _DB.rows[(self.doctype, self.name)] = self
+        return self
+
+
+class _DB:
+    rows: dict = {}
+
+    def exists(self, doctype: str, name: str) -> bool:
+        return (doctype, name) in self.rows
+
+    def get_value(self, doctype: str, name, field: str):
+        if isinstance(name, dict):
+            for (stored_doctype, _stored_name), doc in self.rows.items():
+                if stored_doctype != doctype:
+                    continue
+                if all(getattr(doc, key, None) == value for key, value in name.items()):
+                    return getattr(doc, field)
+            return None
+        doc = self.rows.get((doctype, name))
+        if doc is None:
+            return None
+        return getattr(doc, field, None)
+
+    def sql(self, query: str, params: dict) -> list:
+        if "tabPayroll Period" in query:
+            doctype, start_field, end_field = "Payroll Period", "start_date", "end_date"
+        elif "tabLeave Period" in query:
+            doctype, start_field, end_field = "Leave Period", "from_date", "to_date"
+        else:
+            raise AssertionError(query)
+        start, end = params["start"], params["end"]
+        for (stored_doctype, _stored_name), doc in self.rows.items():
+            if stored_doctype != doctype or doc.company != params["company"]:
+                continue
+            row_start = getattr(doc, start_field)
+            row_end = getattr(doc, end_field)
+            overlaps = (
+                start <= row_start <= end
+                or start <= row_end <= end
+                or (row_start < start and row_end > end)
+            )
+            if overlaps:
+                return [doc.name]
+        return []
+
+    def get_all(self, doctype: str, pluck: str | None = None) -> list:
+        return [name for (stored_doctype, name) in self.rows if stored_doctype == doctype]
+
+
+_DB = _DB()
+
+
+def _store(data: dict) -> _Doc:
+    doc = _Doc(data)
+    _DB.rows[(doc.doctype, doc.name)] = doc
+    return doc
+
+
+def _install_two_companies() -> None:
+    """Run install_for_company against an in-memory site with two PHP companies.
+
+    An unscoped Payroll Period named PH Calendar 2026 already belongs to the
+    first company. The second company must still receive its own period.
+    """
+    import sys
+    import types
+    from datetime import date
+
+    utils = types.ModuleType("frappe.utils")
+
+    def getdate(value):
+        if isinstance(value, date):
+            return value
+        year, month, day = str(value).split("-")
+        return date(int(year), int(month), int(day))
+
+    utils.getdate = getdate
+    utils.today = lambda: "2026-06-15"
+    frappe_mod = types.ModuleType("frappe")
+    frappe_mod.utils = utils
+    frappe_mod.db = _DB
+    frappe_mod.ValidationError = _ValidationError
+    frappe_mod.throw = lambda message: (_ for _ in ()).throw(_ValidationError(str(message)))
+    frappe_mod.get_doc = lambda arg, name=None: (
+        _Doc(arg) if isinstance(arg, dict) else _DB.rows[(arg, name)]
+    )
+    frappe_mod.get_all = _DB.get_all
+    sys.modules["frappe"] = frappe_mod
+    sys.modules["frappe.utils"] = utils
+
+    import importlib
+
+    import nexthrph.setup as setup
+
+    setup = importlib.reload(setup)
+
+    _DB.rows.clear()
+    alpha = "Alpha Philippines"
+    beta = "Beta Philippines"
+    _store({"doctype": "Company", "name": alpha, "default_currency": "PHP"})
+    _store({"doctype": "Company", "name": beta, "default_currency": "PHP"})
+    _store(
+        {
+            "doctype": "Payroll Period",
+            "name": "PH Calendar 2026",
+            "company": alpha,
+            "start_date": "2026-01-01",
+            "end_date": "2026-12-31",
+        }
+    )
+    _store(
+        {
+            "doctype": "PH Withholding Table",
+            "name": "register",
+            "effective_from": "2026-01-01",
+            "issuance_ref": "NOT-A-BIR-TABLE",
+            "standard_tax_exemption_amount": 0,
+            "brackets": [_Bracket()],
+        }
+    )
+
+    first = setup.install_for_company(alpha)
+    second = setup.install_for_company(beta)
+    assert "PH Calendar 2026" not in first["created"]["payroll_periods"]
+    assert "PH Calendar 2026" not in first["already_present"]["payroll_periods"]
+    assert any("overlaps" in line and alpha in line for line in first["skipped"])
+    assert second["already_present"]["structures"] == []
+    assert second["already_present"]["payroll_periods"] == []
+    assert "PH Calendar 2026 - Beta Philippines" in second["created"]["payroll_periods"]
+    assert set(first["created"]["structures"]).isdisjoint(second["created"]["structures"])
+
+    again = setup.install_for_company(alpha)
+    assert again["created"]["structures"] == []
+    assert structure_name("PH Managerial", alpha) in again["already_present"]["structures"]
+    assert "PH Calendar 2026" not in again["already_present"]["payroll_periods"]
+
+    for doc in _DB.rows.values():
+        if doc.doctype != "Salary Structure":
+            continue
+        formula = doc.earnings[0]["formula"]
+        if "Managerial" in doc.name:
+            assert formula == "base", doc.name
+        else:
+            assert formula == "base / 2", doc.name
+        assert doc.company in (alpha, beta)
+
+    slab_alpha = setup.create_income_tax_slab_from_register(alpha)
+    slab_beta = setup.create_income_tax_slab_from_register(beta)
+    assert slab_alpha["created"] == income_tax_slab_name("2026-01-01", alpha)
+    assert slab_beta["created"] == income_tax_slab_name("2026-01-01", beta)
+    assert slab_alpha["created"] != slab_beta["created"]
+    repeat = setup.create_income_tax_slab_from_register(alpha)
+    assert repeat["already_present"] == slab_alpha["created"]
+    assert repeat["created"] is None
+    copied = _DB.rows[("Income Tax Slab", slab_alpha["created"])]
+    assert copied.company == alpha
+    assert copied.standard_tax_exemption_amount == 0
+    assert len(copied.slabs) == 1
+    assert copied.slabs[0]["percent_deduction"] == 0
+    assert "to_amount" not in copied.slabs[0]
+
+    owned = _DB.rows[("Salary Structure", structure_name("PH Managerial", alpha))]
+    owned.company = beta
+    try:
+        setup.install_for_company(alpha)
+    except _ValidationError as exc:
+        assert "not Alpha Philippines" in str(exc)
+    else:
+        raise AssertionError("a record owned by the other company was treated as done")
 
 
 if __name__ == "__main__":

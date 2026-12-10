@@ -13,5 +13,10 @@
     "doctype": "Workflow Action Master",
     "name": "PH Return to Preparer",
     "workflow_action_name": "PH Return to Preparer"
+  },
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Cancel Payroll",
+    "workflow_action_name": "PH Cancel Payroll"
   }
 ]

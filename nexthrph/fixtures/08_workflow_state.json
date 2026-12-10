@@ -16,5 +16,11 @@
     "name": "PH Submitted",
     "workflow_state_name": "PH Submitted",
     "style": "Success"
+  },
+  {
+    "doctype": "Workflow State",
+    "name": "PH Cancelled",
+    "workflow_state_name": "PH Cancelled",
+    "style": "Danger"
   }
 ]
