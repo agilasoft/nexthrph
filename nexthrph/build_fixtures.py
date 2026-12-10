@@ -22,22 +22,23 @@ FIXTURES = os.path.join(APP_ROOT, "fixtures")
 DATA = os.path.join(APP_ROOT, "data")
 
 PREMIUM_GAP = (
-	"Gap: no formula is stored. Frappe Overtime Type cannot price the DOLE "
-	"matrix, because one multiplier cannot express a regular holiday, a special "
-	"day, a rest day, and night differential stacked on them. Book the extra-only "
-	"amount as Additional Salary."
+	"No Salary Component formula. nexthrph.premium.price_dole_premium_matrix "
+	"prices the handbook row and the amount is booked as Additional Salary. "
+	"Overtime hours are not inside monthly basic, so the default pays the full "
+	"statutory multiple. overtime_hours_in_basic pays only the extra slice when "
+	"basic already contained those hours."
 )
 
 SEP_GAP = (
-	"Stub: no formula. Articles 298 and 299 are not calculated by a standard "
-	"DocType. Enter the amount as Additional Salary when the ground is an "
-	"authorized cause, death, or disease. Not tax applicable for those grounds."
+	"nexthrph.separation.separation_pay computes Articles 298 and 299. "
+	"Book SEP_PAY for an authorized cause, death, or disease. "
+	"Full and Final Statement still only settles the amount already entered."
 )
 
 RET_GAP = (
-	"Stub: no formula. RA 7641 is one-half month salary per year of service, and "
-	"one-half month means 22.5 days. Enter RET_PAY as Additional Salary unless a "
-	"test has proved the installed Gratuity Rule matches that formula."
+	"nexthrph.separation.retirement_pay computes daily basic rate times 22.5 "
+	"times credited years. COLA is outside that rate. Book RET_PAY. "
+	"Do not use an untested Gratuity Rule in place of this formula."
 )
 
 SECOND_CUTOFF = (
@@ -425,7 +426,7 @@ def custom_fields() -> list[dict]:
 					"\nRetirement"
 					"\nDeath"
 				),
-				"description": "Filled at exit. It selects SEP_PAY versus SEP_TX. It does not calculate the amount.",
+				"description": "Filled at exit. separation_pay reads it and selects SEP_PAY or SEP_TX. Retirement uses retirement_pay instead.",
 			},
 			{
 				"fieldname": "ph_gov_section",
@@ -530,7 +531,47 @@ def custom_fields() -> list[dict]:
 			}
 		],
 	)
-	return company + branch + employee + holiday + holiday_list + payroll_period + shift
+	salary_slip = _chain(
+		"Salary Slip",
+		"net_pay",
+		[
+			{
+				"fieldname": "ph_control_section",
+				"fieldtype": "Section Break",
+				"label": "Philippine Payroll Controls",
+			},
+			{
+				"fieldname": "ph_adjusted_tax_base",
+				"fieldtype": "Currency",
+				"label": "Adjusted Tax Base",
+				"read_only": 1,
+				"description": "Taxable earnings on this slip minus the employee SSS, PhilHealth, and Pag-IBIG shares on this slip. Non-taxable earnings are not in the starting figure. This is not the annualized base.",
+			},
+			{
+				"fieldname": "ph_statutory_subtracted",
+				"fieldtype": "Currency",
+				"label": "Statutory Shares Subtracted",
+				"read_only": 1,
+				"non_negative": 1,
+				"description": "Employee SSS, including a separate MPF column, PhilHealth, and Pag-IBIG on this slip.",
+			},
+			{
+				"fieldname": "ph_deduction_shortfall",
+				"fieldtype": "Small Text",
+				"label": "Deduction Shortfall",
+				"read_only": 1,
+				"description": "Amounts cut so net pay is not negative. Statutory tax and contributions are not cut. Carry the shortfall on the loan or the authorization.",
+			},
+			{
+				"fieldname": "ph_net_pay_note",
+				"fieldtype": "Small Text",
+				"label": "Net Pay Note",
+				"read_only": 1,
+				"description": "A zero net pay needs a written reason before submit.",
+			},
+		],
+	)
+	return company + branch + employee + holiday + holiday_list + payroll_period + shift + salary_slip
 
 
 def _component(
@@ -639,7 +680,7 @@ def salary_components() -> list[dict]:
 			"ND",
 			"Earning",
 			PREMIUM_GAP
-			+ " Extra 10 percent of the regular hourly rate for hours between 22:00 and 06:00. Do not pay it on a shift that does not overlap that window. Partial-overlap hours are custom code.",
+			+ " Extra 10 percent of the rate for hours between 22:00 and 06:00, stacked on that hour's statutory rate. night_hours_from_intervals counts a partial overlap. A shift that ends at 22:00 has none.",
 			tax=True,
 		),
 		_component(
@@ -678,7 +719,7 @@ def salary_components() -> list[dict]:
 			"Earning",
 			"Daily-paid only. One daily rate for an eligible unworked regular holiday. "
 			"Not used on the monthly-paid structure, because basic already covers the day. "
-			"The preceding-workday rule is a payroll-officer check until custom code exists. "
+			"regular_holiday_unworked_eligible applies the preceding-workday rule, including successive regular holidays. "
 			+ PREMIUM_GAP,
 			tax=True,
 		),
@@ -686,7 +727,7 @@ def salary_components() -> list[dict]:
 			"Double Holiday Adjustment",
 			"HOL_DBL",
 			"Earning",
-			"Manual Additional Salary from the handbook double-holiday row. No standing formula. "
+			"Double-holiday amount from the handbook row, priced by the matrix onto this component. "
 			+ PREMIUM_GAP,
 			tax=True,
 		),
@@ -766,13 +807,13 @@ def salary_components() -> list[dict]:
 			"13th Month within Basket",
 			"TH13",
 			"Earning",
-			"Not a formula of base divided by 12. Custom code, or the payroll officer, sums basic earned on submitted slips for the calendar year, divides by 12, and enters Additional Salary. This component is the portion that still fits the exclusion basket. Not a basis for SSS, PhilHealth, or Pag-IBIG.",
+			"Not a formula of base divided by 12. thirteenth_month_pay sums basic earned on submitted slips for the calendar year, divides by 12, subtracts installments, and splits the balance against the transcribed exclusion basket. Book TH13 for the portion that still fits. Not a basis for SSS, PhilHealth, or Pag-IBIG.",
 		),
 		_component(
 			"13th Month and Other Benefits Excess",
 			"TH13_TX",
 			"Earning",
-			"The portion of 13th-month pay and other benefits above the exclusion basket. Tax applicable. No formula. The basket amount is Company exclusion_basket_amount after it is transcribed.",
+			"The portion of 13th-month pay and other benefits above the exclusion basket. Tax applicable. The basket amount is Company exclusion_basket_amount after it is transcribed. A blank basket does not produce this line.",
 			tax=True,
 		),
 		_component(
@@ -785,7 +826,7 @@ def salary_components() -> list[dict]:
 			"Separation or Gratuity Taxable",
 			"SEP_TX",
 			"Earning",
-			"Stub: no formula. Policy payments that do not qualify under NIRC section 32(B)(6), including a resignation gratuity when counsel says it is taxable.",
+			"Policy payments that do not qualify under NIRC section 32(B)(6), including a resignation gratuity. separation_pay books a policy_amount here. Just cause does not.",
 			tax=True,
 		),
 		_component(
@@ -800,7 +841,7 @@ def salary_components() -> list[dict]:
 			"SSS Employee Share",
 			"SSS_EE",
 			"Deduction",
-			"Not a percent of basic. Look up the employee column of PH SSS Contribution Schedule for the month's monthly salary credit. The schedule ships with no rows. "
+			"Not a percent of basic. lookup_sss_shares reads PH SSS Contribution Schedule, which ships with no rows. "
 			+ SECOND_CUTOFF,
 		),
 		_component(

@@ -327,17 +327,19 @@ class PackageInvariants(unittest.TestCase):
             structure_name(templates[0], "A" * 120)
         _install_two_companies()
 
-    def test_gaps_do_not_return_amounts(self) -> None:
-        for fn in (
-            gaps.price_dole_premium_matrix,
-            gaps.separation_pay,
-            gaps.retirement_pay,
-            gaps.lookup_sss_shares,
-            gaps.thirteenth_month_pay,
-            gaps.adjust_tax_base,
-        ):
-            with self.assertRaises(NotImplementedError):
-                fn(base=20000)
+    def test_gap_names_point_at_calculators(self) -> None:
+        from nexthrph.premium import price_dole_premium_matrix
+        from nexthrph.separation import retirement_pay, separation_pay
+        from nexthrph.sss_lookup import lookup_sss_shares
+        from nexthrph.tax import adjust_tax_base
+        from nexthrph.thirteenth import thirteenth_month_pay
+
+        self.assertIs(gaps.price_dole_premium_matrix, price_dole_premium_matrix)
+        self.assertIs(gaps.separation_pay, separation_pay)
+        self.assertIs(gaps.retirement_pay, retirement_pay)
+        self.assertIs(gaps.lookup_sss_shares, lookup_sss_shares)
+        self.assertIs(gaps.thirteenth_month_pay, thirteenth_month_pay)
+        self.assertIs(gaps.adjust_tax_base, adjust_tax_base)
 
 
 class _Bracket:
