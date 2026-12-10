@@ -7,6 +7,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import date
 
 from nexthrph import gaps
 from nexthrph.build_fixtures import write_all
@@ -18,9 +19,12 @@ from nexthrph.company_scope import (
 )
 from nexthrph.payroll_amounts import (
 	amount_after_payment_days,
-	annualized_from_period,
 	basic_pay_formula,
 	formula_amount,
+	inclusive_days,
+	monthly_tax_periods,
+	projected_structured_taxable,
+	tax_sub_periods,
 )
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -264,19 +268,40 @@ class PackageInvariants(unittest.TestCase):
         self.assertAlmostEqual(first_cutoff + second_cutoff, monthly, places=2)
         unpaid_day = amount_after_payment_days(half, 14, 15)
         self.assertAlmostEqual(unpaid_day, 14000, places=2)
-        self.assertAlmostEqual(
-            annualized_from_period(first_cutoff, "Bimonthly"),
-            monthly * 12,
-            places=2,
-        )
         full_month = amount_after_payment_days(formula_amount(monthly, "Monthly"), 30, 30)
         self.assertAlmostEqual(full_month, monthly, places=2)
-        self.assertAlmostEqual(annualized_from_period(full_month, "Monthly"), monthly * 12, places=2)
         self.assertAlmostEqual(
             amount_after_payment_days(monthly, 29, 30),
             29000,
             places=2,
         )
+        year_start = date(2026, 1, 1)
+        year_end = date(2026, 12, 31)
+        self.assertEqual(inclusive_days(year_start, year_end), 365)
+        self.assertEqual(monthly_tax_periods(year_end, year_start), 12)
+        year_of_base = monthly * 12
+        projections = []
+        for days in (13, 14, 15, 16):
+            self.assertAlmostEqual(tax_sub_periods(365, days), 365 / days)
+            projected = projected_structured_taxable(half, 365, days)
+            projections.append(projected)
+            self.assertAlmostEqual(projected, half * round(365 / days), places=2)
+        self.assertAlmostEqual(projections[2], year_of_base, places=2)
+        self.assertAlmostEqual(projections[0], half * 28, places=2)
+        self.assertAlmostEqual(projections[1], half * 26, places=2)
+        self.assertAlmostEqual(projections[3], half * 23, places=2)
+        self.assertGreater(abs(projections[0] - year_of_base), 1)
+        self.assertGreater(abs(projections[1] - year_of_base), 1)
+        self.assertGreater(abs(projections[3] - year_of_base), 1)
+        self.assertEqual(inclusive_days(date(2026, 1, 16), date(2026, 1, 31)), 16)
+        self.assertEqual(inclusive_days(date(2026, 1, 16), year_end), 350)
+        self.assertAlmostEqual(
+            projected_structured_taxable(half, 365, 16, remaining_days=350),
+            half * round(350 / 16),
+            places=2,
+        )
+        self.assertAlmostEqual(tax_sub_periods(366, 16), 366 / 16)
+        self.assertNotEqual(round(366 / 16), 24)
 
     def test_second_company_gets_its_own_records(self) -> None:
         templates = (
