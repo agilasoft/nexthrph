@@ -1,0 +1,11 @@
+[
+  {
+    "doctype": "PH SSS Contribution Schedule",
+    "name": "SSS schedule - transcribe from sss.gov.ph",
+    "schedule_name": "SSS schedule - transcribe from sss.gov.ph",
+    "source_url": "https://www.sss.gov.ph/sss-contribution-table/",
+    "circular_ref": "",
+    "notes": "Paste the compensation ranges, monthly salary credit, employee share, employer share, EC, and any separate MPF columns from the schedule in force. No rows are shipped. Do not type a percent of basic.",
+    "rows": []
+  }
+]

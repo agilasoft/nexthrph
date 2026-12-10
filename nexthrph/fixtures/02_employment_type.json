@@ -1,0 +1,32 @@
+[
+  {
+    "doctype": "Employment Type",
+    "name": "Regular",
+    "employee_type_name": "Regular"
+  },
+  {
+    "doctype": "Employment Type",
+    "name": "Probationary",
+    "employee_type_name": "Probationary"
+  },
+  {
+    "doctype": "Employment Type",
+    "name": "Project",
+    "employee_type_name": "Project"
+  },
+  {
+    "doctype": "Employment Type",
+    "name": "Seasonal",
+    "employee_type_name": "Seasonal"
+  },
+  {
+    "doctype": "Employment Type",
+    "name": "Casual",
+    "employee_type_name": "Casual"
+  },
+  {
+    "doctype": "Employment Type",
+    "name": "Fixed-term",
+    "employee_type_name": "Fixed-term"
+  }
+]

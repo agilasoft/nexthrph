@@ -1,0 +1,72 @@
+[
+  {
+    "doctype": "Workflow",
+    "name": "PH Payroll Entry Review",
+    "workflow_name": "PH Payroll Entry Review",
+    "document_type": "Payroll Entry",
+    "is_active": 0,
+    "override_status": 0,
+    "send_email_alert": 0,
+    "workflow_state_field": "workflow_state",
+    "states": [
+      {
+        "doctype": "Workflow Document State",
+        "state": "PH Draft",
+        "doc_status": "0",
+        "allow_edit": "HR User"
+      },
+      {
+        "doctype": "Workflow Document State",
+        "state": "PH Pending Review",
+        "doc_status": "0",
+        "allow_edit": "HR Manager"
+      },
+      {
+        "doctype": "Workflow Document State",
+        "state": "PH Submitted",
+        "doc_status": "1",
+        "allow_edit": "HR Manager"
+      },
+      {
+        "doctype": "Workflow Document State",
+        "state": "PH Cancelled",
+        "doc_status": "2",
+        "allow_edit": "HR Manager"
+      }
+    ],
+    "transitions": [
+      {
+        "doctype": "Workflow Transition",
+        "state": "PH Draft",
+        "action": "PH Send for Review",
+        "next_state": "PH Pending Review",
+        "allowed": "HR User",
+        "allow_self_approval": 1
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "PH Pending Review",
+        "action": "PH Submit Payroll",
+        "next_state": "PH Submitted",
+        "allowed": "HR Manager",
+        "allow_self_approval": 0
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "PH Pending Review",
+        "action": "PH Return to Preparer",
+        "next_state": "PH Draft",
+        "allowed": "HR Manager",
+        "allow_self_approval": 1
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "PH Submitted",
+        "action": "PH Cancel Payroll",
+        "next_state": "PH Cancelled",
+        "allowed": "HR Manager",
+        "allow_self_approval": 1
+      }
+    ]
+  }
+]

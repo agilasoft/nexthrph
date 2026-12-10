@@ -1,0 +1,135 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "field:table_name",
+ "creation": "2026-12-10 00:00:00",
+ "description": "Register for BIR compensation-tax brackets. Ships with no rows. Standard Tax Exemption Amount stays 0.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "table_name",
+  "effective_from",
+  "issuance_date",
+  "issuance_ref",
+  "column_break_main",
+  "source_url",
+  "standard_tax_exemption_amount",
+  "notes",
+  "brackets_section",
+  "brackets"
+ ],
+ "fields": [
+  {
+   "fieldname": "table_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Table Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "description": "Date the transcribed table takes effect.",
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Effective From"
+  },
+  {
+   "description": "Date printed on the revenue regulation or statute.",
+   "fieldname": "issuance_date",
+   "fieldtype": "Date",
+   "label": "Issuance Date"
+  },
+  {
+   "description": "Revenue regulation or statute number, written beside the brackets.",
+   "fieldname": "issuance_ref",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Issuance Reference"
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "https://www.bir.gov.ph/",
+   "fieldname": "source_url",
+   "fieldtype": "Data",
+   "label": "Source URL"
+  },
+  {
+   "default": "0",
+   "description": "Stays 0. The first bracket is the zero-rate band. Do not put that threshold here.",
+   "fieldname": "standard_tax_exemption_amount",
+   "fieldtype": "Currency",
+   "label": "Standard Tax Exemption Amount",
+   "non_negative": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Transcribe NIRC section 24(A) as amended and the latest BIR revised table, one row per bracket. Do not add an Indian cess or surcharge. After the rows are saved, run nexthrph.setup.create_income_tax_slab_from_register to copy them onto a draft Income Tax Slab.",
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "brackets_section",
+   "fieldtype": "Section Break",
+   "label": "Brackets"
+  },
+  {
+   "fieldname": "brackets",
+   "fieldtype": "Table",
+   "label": "Brackets",
+   "options": "PH Withholding Bracket"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-10 00:00:00",
+ "module": "NextHR PH",
+ "name": "PH Withholding Table",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -1,0 +1,94 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 00:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "compensation_from",
+  "compensation_to",
+  "monthly_salary_credit",
+  "employee_share",
+  "employer_share",
+  "ec",
+  "mpf_employee",
+  "mpf_employer"
+ ],
+ "fields": [
+  {
+   "fieldname": "compensation_from",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Compensation From",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Blank only when the official schedule's top row has no ceiling.",
+   "fieldname": "compensation_to",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Compensation To",
+   "non_negative": 1
+  },
+  {
+   "description": "Monthly salary credit from the official column. Not a percentage of basic.",
+   "fieldname": "monthly_salary_credit",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Monthly Salary Credit",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Employee column, including employee MPF if that official column already combines them.",
+   "fieldname": "employee_share",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Employee Share",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "employer_share",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Employer Share",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Employer-only EC column. Never deduct this from the employee.",
+   "fieldname": "ec",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "EC",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Leave blank when the schedule you are copying has no separate employee MPF column. Do not split MPF out of the employee share by formula.",
+   "fieldname": "mpf_employee",
+   "fieldtype": "Currency",
+   "label": "MPF Employee",
+   "non_negative": 1
+  },
+  {
+   "description": "Leave blank when the schedule you are copying has no separate employer MPF column.",
+   "fieldname": "mpf_employer",
+   "fieldtype": "Currency",
+   "label": "MPF Employer",
+   "non_negative": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-10 00:00:00",
+ "module": "NextHR PH",
+ "name": "PH SSS Contribution Row",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}
