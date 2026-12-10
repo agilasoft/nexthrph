@@ -142,6 +142,65 @@ class PremiumTests(unittest.TestCase):
 		self.assertTrue(present_before)
 		self.assertTrue(rest_day_between)
 
+	def test_rest_day_holiday_stays_inside_the_successive_walk(self) -> None:
+		ordinary = "ordinary"
+		rest_holiday = "regular_holiday_rest_day"
+		regular = "regular_holiday"
+		self.assertTrue(
+			regular_holiday_unworked_eligible(
+				[
+					DayFact(ordinary, worked=True),
+					DayFact(rest_holiday, worked=False),
+				]
+			)
+		)
+		self.assertTrue(
+			regular_holiday_unworked_eligible(
+				[
+					DayFact(ordinary, worked=True),
+					DayFact(rest_holiday, worked=False),
+					DayFact(regular, worked=False),
+				]
+			)
+		)
+		self.assertTrue(
+			regular_holiday_unworked_eligible(
+				[
+					DayFact(ordinary, paid_leave=True),
+					DayFact("double_regular_holiday_rest_day", worked=False),
+				]
+			)
+		)
+		self.assertFalse(
+			regular_holiday_unworked_eligible(
+				[
+					DayFact(ordinary, worked=False),
+					DayFact(rest_holiday, worked=False),
+					DayFact(regular, worked=False),
+				]
+			)
+		)
+		self.assertTrue(
+			regular_holiday_unworked_eligible(
+				[
+					DayFact(ordinary, worked=False),
+					DayFact(rest_holiday, worked=True),
+					DayFact(regular, worked=False),
+				]
+			)
+		)
+		priced = price_dole_premium_matrix(
+			pay_basis="Daily-paid",
+			daily_rate=D,
+			day_kind="regular_holiday_rest_day",
+			hours_worked=0,
+			attendance=[
+				DayFact(ordinary, worked=True),
+				DayFact(rest_holiday, worked=False),
+			],
+		)
+		self.assertEqual(priced.amount("HOL_UNW"), D)
+
 	def test_partial_night_window_excludes_a_shift_that_ends_at_22(self) -> None:
 		day = datetime(2026, 4, 9, 14, 0)
 		ends_at_ten = night_hours_from_intervals([(day, day.replace(hour=22))])
@@ -393,6 +452,37 @@ class ThirteenthMonthTests(unittest.TestCase):
 		]
 		ignored = thirteenth_month_pay(drafts, rank_for_13th="Rank-and-file", year=2026, basket_amount=1000)
 		self.assertEqual(ignored.basic_earned, Decimal("0"))
+
+	def test_outside_installment_consumes_the_exclusion_basket(self) -> None:
+		slips = [
+			SlipSlice(
+				start=date(2026, 1, 1),
+				end=date(2026, 12, 31),
+				submitted=True,
+				earnings=(EarningLine("BASIC", "24000", tax_applicable=True),),
+			)
+		]
+		result = thirteenth_month_pay(
+			slips,
+			rank_for_13th="Rank-and-file",
+			year=2026,
+			basket_amount=1000,
+			additional_installments=800,
+		)
+		self.assertEqual(result.thirteenth_due, Decimal("2000.00"))
+		self.assertEqual(result.already_paid, Decimal("800.00"))
+		self.assertEqual(result.tranche, Decimal("1200.00"))
+		self.assertEqual(result.th13, Decimal("200.00"))
+		self.assertEqual(result.th13_tx, Decimal("1000.00"))
+		blank = thirteenth_month_pay(
+			slips,
+			rank_for_13th="Rank-and-file",
+			year=2026,
+			additional_installments=800,
+		)
+		self.assertIsNone(blank.th13)
+		self.assertIsNone(blank.th13_tx)
+		self.assertEqual(blank.tranche, Decimal("1200.00"))
 
 	def test_under_one_month_is_not_covered(self) -> None:
 		result = thirteenth_month_pay(

@@ -98,17 +98,18 @@ class PremiumResult:
 def regular_holiday_unworked_eligible(days: list[DayFact]) -> bool:
 	"""Preceding-workday rule, including successive regular holidays.
 
-	``days`` ends on the regular holiday being tested. The employee is entitled
-	when the workday immediately before the holiday was worked or on paid leave.
-	Unworked rest days and unworked special days are skipped. An unworked
-	regular holiday in that walk is a successive holiday: working it entitles
+	``days`` ends on the regular holiday being tested, including one that falls
+	on a rest day. The employee is entitled when the workday immediately before
+	the holiday was worked or on paid leave. Unworked rest days and unworked
+	special days are skipped. An unworked regular holiday in that walk, whether
+	or not it is also a rest day, is a successive holiday: working it entitles
 	the employee to the next one, and not working it keeps the walk going back
 	to the day before the chain.
 	"""
 	if not days:
 		raise ValueError("days must include the holiday")
 	last = _canonical_kind(days[-1].kind)
-	if last not in ("regular_holiday", "double_regular_holiday"):
+	if last not in _REGULAR_KINDS:
 		raise ValueError("the last day must be a regular holiday")
 	prior = [
 		DayFact(_canonical_kind(day.kind), worked=day.worked, paid_leave=day.paid_leave)
@@ -372,7 +373,7 @@ def _eligible(
 
 def _preceding_entitles(prior: list[DayFact]) -> bool:
 	for day in reversed(prior):
-		if day.kind in ("regular_holiday", "double_regular_holiday"):
+		if day.kind in _REGULAR_KINDS:
 			if day.worked:
 				return True
 			continue

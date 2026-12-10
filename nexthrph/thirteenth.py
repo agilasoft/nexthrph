@@ -96,7 +96,9 @@ def thirteenth_month_pay(
 
 	``basket_amount`` blank leaves ``th13`` and ``th13_tx`` unset. The due amount
 	is still returned. Do not mark the whole 13th month taxable or non-taxable
-	in place of the basket.
+	in place of the basket. ``additional_installments`` is 13th-month cash already
+	paid outside the slips. It reduces the unpaid tranche and uses up the same
+	exclusion room as ``TH13`` already on a slip.
 	"""
 	if rank_for_13th not in ("Rank-and-file", "Managerial"):
 		raise ValueError("rank_for_13th must be Rank-and-file or Managerial.")
@@ -183,7 +185,9 @@ def thirteenth_month_pay(
 
 	basket = require_non_negative(money(basket_amount), "basket_amount")
 	others = require_non_negative(money(other_benefits_in_basket), "other_benefits_in_basket")
-	consumed = others + paid_nontaxable
+	# An installment paid outside the slips already used exclusion room. Count it
+	# with TH13 already on a slip. Do not assume a peso ceiling; the basket argument is the ceiling.
+	consumed = others + paid_nontaxable + installments
 	remaining = basket - consumed
 	if remaining < 0:
 		remaining = Decimal(0)
