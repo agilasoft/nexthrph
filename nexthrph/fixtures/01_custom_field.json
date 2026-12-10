@@ -596,7 +596,7 @@
     "fieldtype": "Select",
     "label": "Separation Ground",
     "options": "\nInstallation of labor-saving devices\nRedundancy\nImpossible reinstatement\nRetrenchment\nClosure or cessation\nDisease\nJust cause\nResignation\nEnd of project\nEnd of fixed term\nEnd of season\nRetirement\nDeath",
-    "description": "Filled at exit. It selects SEP_PAY versus SEP_TX. It does not calculate the amount."
+    "description": "Filled at exit. separation_pay reads it and selects SEP_PAY or SEP_TX. Retirement uses retirement_pay instead."
   },
   {
     "doctype": "Custom Field",
@@ -770,5 +770,64 @@
     "fieldtype": "Data",
     "label": "Unpaid Meal",
     "description": "Meal is not hours worked. The ordinary day shift uses 12:00-13:00. A night shift must name its own meal. Coffee breaks of five to twenty minutes are hours worked and are not this field."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Salary Slip-ph_control_section",
+    "dt": "Salary Slip",
+    "module": "NextHR PH",
+    "insert_after": "net_pay",
+    "fieldname": "ph_control_section",
+    "fieldtype": "Section Break",
+    "label": "Philippine Payroll Controls"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Salary Slip-ph_adjusted_tax_base",
+    "dt": "Salary Slip",
+    "module": "NextHR PH",
+    "insert_after": "ph_control_section",
+    "fieldname": "ph_adjusted_tax_base",
+    "fieldtype": "Currency",
+    "label": "Adjusted Tax Base",
+    "read_only": 1,
+    "description": "Taxable earnings on this slip minus the employee SSS, PhilHealth, and Pag-IBIG shares on this slip. Non-taxable earnings are not in the starting figure. This is not the annualized base."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Salary Slip-ph_statutory_subtracted",
+    "dt": "Salary Slip",
+    "module": "NextHR PH",
+    "insert_after": "ph_adjusted_tax_base",
+    "fieldname": "ph_statutory_subtracted",
+    "fieldtype": "Currency",
+    "label": "Statutory Shares Subtracted",
+    "read_only": 1,
+    "non_negative": 1,
+    "description": "Employee SSS, including a separate MPF column, PhilHealth, and Pag-IBIG on this slip."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Salary Slip-ph_deduction_shortfall",
+    "dt": "Salary Slip",
+    "module": "NextHR PH",
+    "insert_after": "ph_statutory_subtracted",
+    "fieldname": "ph_deduction_shortfall",
+    "fieldtype": "Small Text",
+    "label": "Deduction Shortfall",
+    "read_only": 1,
+    "description": "Amounts cut so net pay is not negative. Statutory tax and contributions are not cut. Carry the shortfall on the loan or the authorization."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Salary Slip-ph_net_pay_note",
+    "dt": "Salary Slip",
+    "module": "NextHR PH",
+    "insert_after": "ph_deduction_shortfall",
+    "fieldname": "ph_net_pay_note",
+    "fieldtype": "Small Text",
+    "label": "Net Pay Note",
+    "read_only": 1,
+    "description": "A zero net pay needs a written reason before submit."
   }
 ]
