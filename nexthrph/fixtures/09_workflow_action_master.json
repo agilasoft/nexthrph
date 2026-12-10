@@ -1,0 +1,17 @@
+[
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Send for Review",
+    "workflow_action_name": "PH Send for Review"
+  },
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Submit Payroll",
+    "workflow_action_name": "PH Submit Payroll"
+  },
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Return to Preparer",
+    "workflow_action_name": "PH Return to Preparer"
+  }
+]

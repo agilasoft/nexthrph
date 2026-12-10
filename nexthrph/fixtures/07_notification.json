@@ -1,0 +1,40 @@
+[
+  {
+    "doctype": "Notification",
+    "name": "PH Probation ends in 30 days",
+    "enabled": 1,
+    "channel": "Email",
+    "subject": "Probation ends in 30 days: {{ doc.employee_name }}",
+    "document_type": "Employee",
+    "event": "Days Before",
+    "date_changed": "probation_end_date",
+    "days_in_advance": 30,
+    "condition_type": "Python",
+    "condition": "doc.employment_type == \"Probationary\" and doc.status == \"Active\"",
+    "message": "{{ doc.employee_name }} reaches probation_end_date on {{ doc.probation_end_date }}. HR changes Employment Type to Regular when the employee is regularized. This notification does not convert the type.",
+    "recipients": [
+      {
+        "receiver_by_role": "HR Manager"
+      }
+    ]
+  },
+  {
+    "doctype": "Notification",
+    "name": "PH Casual regularization review",
+    "enabled": 1,
+    "channel": "Email",
+    "subject": "Casual regularization review: {{ doc.employee_name }}",
+    "document_type": "Employee",
+    "event": "Days Before",
+    "date_changed": "regularization_review_date",
+    "days_in_advance": 0,
+    "condition_type": "Python",
+    "condition": "doc.employment_type == \"Casual\" and doc.status == \"Active\"",
+    "message": "{{ doc.employee_name }} is due for the one-year casual review on {{ doc.regularization_review_date }}. HR decides the employment type. This notification does not convert it.",
+    "recipients": [
+      {
+        "receiver_by_role": "HR Manager"
+      }
+    ]
+  }
+]

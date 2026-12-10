@@ -1,0 +1,20 @@
+[
+  {
+    "doctype": "Workflow State",
+    "name": "PH Draft",
+    "workflow_state_name": "PH Draft",
+    "style": "Warning"
+  },
+  {
+    "doctype": "Workflow State",
+    "name": "PH Pending Review",
+    "workflow_state_name": "PH Pending Review",
+    "style": "Primary"
+  },
+  {
+    "doctype": "Workflow State",
+    "name": "PH Submitted",
+    "workflow_state_name": "PH Submitted",
+    "style": "Success"
+  }
+]

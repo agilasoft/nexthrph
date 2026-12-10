@@ -1,0 +1,13 @@
+app_name = "nexthrph"
+app_title = "NextHR Philippines"
+app_publisher = "NextHR Philippines"
+app_description = "Philippine HR and payroll configuration for Frappe HR"
+app_email = "noreply@example.com"
+app_license = "GPL-3.0-or-later"
+required_apps = ["hrms"]
+
+# JSON files in nexthrph/fixtures are imported on migrate, in filename order.
+# They are intentionally not listed in `fixtures`, so `bench export-fixtures`
+# cannot overwrite the committed records from an empty or partial site.
+
+after_install = "nexthrph.install.after_install"

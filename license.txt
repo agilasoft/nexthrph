@@ -1,0 +1,5 @@
+GNU General Public License v3.0 or later
+
+This configuration app is meant to be installed beside Frappe HR (HRMS), which
+is licensed under the GNU GPLv3. The text of that license is published at
+https://www.gnu.org/licenses/gpl-3.0.html.

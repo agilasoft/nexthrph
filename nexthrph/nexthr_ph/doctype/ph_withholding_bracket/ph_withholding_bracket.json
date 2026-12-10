@@ -1,0 +1,56 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 00:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "from_amount",
+  "to_amount",
+  "percent_deduction",
+  "notes"
+ ],
+ "fields": [
+  {
+   "description": "Lower bound of the band. The first row is the zero-rate band.",
+   "fieldname": "from_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "From Amount",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Blank when the official band has no ceiling.",
+   "fieldname": "to_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "To Amount",
+   "non_negative": 1
+  },
+  {
+   "description": "Marginal percent for income inside this band. Copy this figure to the Income Tax Slab. Do not type a rate from memory.",
+   "fieldname": "percent_deduction",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Percent Deduction",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-10 00:00:00",
+ "module": "NextHR PH",
+ "name": "PH Withholding Bracket",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}

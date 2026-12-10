@@ -1,0 +1,86 @@
+[
+  {
+    "doctype": "Salary Structure",
+    "name": "PH Monthly-Paid Rank and File",
+    "payroll_frequency": "Bimonthly",
+    "currency": "PHP",
+    "is_active": "Yes",
+    "salary_slip_based_on_timesheet": 0,
+    "earnings": [
+      {
+        "doctype": "Salary Detail",
+        "salary_component": "Basic Pay",
+        "abbr": "BASIC",
+        "amount_based_on_formula": 1,
+        "formula": "base",
+        "amount": 0
+      }
+    ],
+    "deductions": [
+      {
+        "doctype": "Salary Detail",
+        "salary_component": "Withholding Tax on Compensation",
+        "abbr": "WHT",
+        "amount_based_on_formula": 0,
+        "amount": 0
+      }
+    ],
+    "employer_contributions": []
+  },
+  {
+    "doctype": "Salary Structure",
+    "name": "PH Monthly-Paid MWE",
+    "payroll_frequency": "Bimonthly",
+    "currency": "PHP",
+    "is_active": "Yes",
+    "salary_slip_based_on_timesheet": 0,
+    "earnings": [
+      {
+        "doctype": "Salary Detail",
+        "salary_component": "Basic Pay (MWE)",
+        "abbr": "BASIC_MWE",
+        "amount_based_on_formula": 1,
+        "formula": "base",
+        "amount": 0
+      }
+    ],
+    "deductions": [
+      {
+        "doctype": "Salary Detail",
+        "salary_component": "Withholding Tax on Compensation",
+        "abbr": "WHT",
+        "amount_based_on_formula": 0,
+        "amount": 0
+      }
+    ],
+    "employer_contributions": []
+  },
+  {
+    "doctype": "Salary Structure",
+    "name": "PH Managerial",
+    "payroll_frequency": "Monthly",
+    "currency": "PHP",
+    "is_active": "Yes",
+    "salary_slip_based_on_timesheet": 0,
+    "earnings": [
+      {
+        "doctype": "Salary Detail",
+        "salary_component": "Basic Pay",
+        "abbr": "BASIC",
+        "amount_based_on_formula": 1,
+        "formula": "base",
+        "amount": 0
+      }
+    ],
+    "deductions": [
+      {
+        "doctype": "Salary Detail",
+        "salary_component": "Withholding Tax on Compensation",
+        "abbr": "WHT",
+        "amount_based_on_formula": 0,
+        "amount": 0
+      }
+    ],
+    "employer_contributions": []
+  }
+]

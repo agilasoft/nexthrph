@@ -1,0 +1,154 @@
+[
+  {
+    "doctype": "Holiday List",
+    "name": "PH Fixed Regular 2026",
+    "holiday_list_name": "PH Fixed Regular 2026",
+    "from_date": "2026-01-01",
+    "to_date": "2026-12-31",
+    "total_holidays": 8,
+    "proclamation_ref": "",
+    "list_complete": 0,
+    "holidays": [
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2026-01-01",
+        "description": "New Year's Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2026-04-09",
+        "description": "Araw ng Kagitingan. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2026-05-01",
+        "description": "Labor Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2026-06-12",
+        "description": "Independence Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2026-08-31",
+        "description": "National Heroes Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2026-11-30",
+        "description": "Bonifacio Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2026-12-25",
+        "description": "Christmas Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2026-12-30",
+        "description": "Rizal Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      }
+    ]
+  },
+  {
+    "doctype": "Holiday List",
+    "name": "PH Fixed Regular 2027",
+    "holiday_list_name": "PH Fixed Regular 2027",
+    "from_date": "2027-01-01",
+    "to_date": "2027-12-31",
+    "total_holidays": 8,
+    "proclamation_ref": "",
+    "list_complete": 0,
+    "holidays": [
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2027-01-01",
+        "description": "New Year's Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2027-04-09",
+        "description": "Araw ng Kagitingan. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2027-05-01",
+        "description": "Labor Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2027-06-12",
+        "description": "Independence Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2027-08-30",
+        "description": "National Heroes Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2027-11-30",
+        "description": "Bonifacio Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2027-12-25",
+        "description": "Christmas Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      },
+      {
+        "doctype": "Holiday",
+        "holiday_date": "2027-12-30",
+        "description": "Rizal Day. Fixed date in Article 94 as listed for this package. Confirm against the year's presidential proclamation before assignment.",
+        "weekly_off": 0,
+        "is_half_day": 0,
+        "holiday_class": "Regular"
+      }
+    ]
+  }
+]
