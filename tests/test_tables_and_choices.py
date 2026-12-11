@@ -342,6 +342,28 @@ class WithholdingTests(unittest.TestCase):
 		with self.assertRaises(ValueError) as tin_blank:
 			bir_2316([no_prior, tin_only], employer_tin="999", employer_name="Co", year=2026)
 		self.assertIn("Gross previous-employer", str(tin_blank.exception))
+		invalid_basis = FilingRow(
+			employee_name="Bea",
+			taxable_compensation=10,
+			prior_employer_amount_basis="not a basis",
+		)
+		with self.assertRaises(ValueError) as bad_basis:
+			bir_2316([invalid_basis], employer_tin="999", employer_name="Co", year=2026)
+		self.assertIn("2316 taxable line or gross compensation", str(bad_basis.exception))
+		negative_line = FilingRow(
+			employee_name="Bea",
+			previous_employer_compensation=-1,
+		)
+		with self.assertRaises(ValueError) as negative:
+			bir_2316([negative_line], employer_tin="999", employer_name="Co", year=2026)
+		self.assertIn("cannot be negative", str(negative.exception))
+		negative_gross = FilingRow(
+			employee_name="Bea",
+			previous_employer_gross=-1,
+		)
+		with self.assertRaises(ValueError) as negative_amount:
+			bir_2316([negative_gross], employer_tin="999", employer_name="Co", year=2026)
+		self.assertIn("cannot be negative", str(negative_amount.exception))
 
 	def test_tax_agent_signoff_is_a_control(self) -> None:
 		unsigned = TaxAgentSignoff(None, None, False, TAX_METHOD_SLAB)

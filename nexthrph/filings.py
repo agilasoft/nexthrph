@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
-from nexthrph.employer_choices import PRIOR_TAXABLE
+from nexthrph.employer_choices import PRIOR_GROSS, PRIOR_TAXABLE
 from nexthrph.money import ZERO, centavo, money, require_non_negative
 from nexthrph.readings import reading_ids
 from nexthrph.tax import resolve_prior_employer
@@ -425,32 +425,52 @@ def _taxable_from_parts(row: FilingRow) -> Decimal:
 	return require_non_negative(value, "taxable compensation")
 
 
+def _stated_amount(value: object) -> Decimal | None:
+	if value is None or value == "":
+		return None
+	return money(value)
+
+
 def _previous_employer_indicated(row: FilingRow) -> bool:
 	"""True when the row names a previous employer or carries previous-employer pay.
 
-	A blank gross is not an indication. An employee with no previous employer
-	leaves that field omitted, and item 22 stays zero.
+	A blank gross is not an indication. Zero is not an indication. A negative
+	amount is an indication, and ``_previous_amount_used`` rejects it.
 	"""
 	if str(row.previous_employer_tin or "").strip():
 		return True
 	if str(row.previous_employer_name or "").strip():
 		return True
-	compensation = row.previous_employer_compensation
-	if compensation not in (None, "") and money(compensation) > 0:
-		return True
-	withheld = row.previous_employer_tax_withheld
-	if withheld not in (None, "") and money(withheld) > 0:
-		return True
-	gross = row.previous_employer_gross
-	return gross not in (None, "") and money(gross) > 0
+	for value in (
+		row.previous_employer_compensation,
+		row.previous_employer_tax_withheld,
+		row.previous_employer_gross,
+	):
+		amount = _stated_amount(value)
+		if amount is not None and amount != 0:
+			return True
+	return False
 
 
 def _previous_amount_used(row: FilingRow) -> Decimal:
 	"""Item 22. Zero when no previous employer is indicated.
 
-	On the gross basis, an indicated previous employer with an omitted gross
-	still raises. An explicit zero is a real zero.
+	The basis is checked even when the amount is zero. On the gross basis, an
+	indicated previous employer with an omitted gross still raises. An explicit
+	zero is a real zero. A negative previous-employer amount is rejected.
 	"""
+	if row.prior_employer_amount_basis not in (PRIOR_TAXABLE, PRIOR_GROSS):
+		raise ValueError(
+			"prior_employer_amount_basis must be the 2316 taxable line or gross compensation."
+		)
+	for label, value in (
+		("previous employer taxable compensation", row.previous_employer_compensation),
+		("previous employer tax withheld", row.previous_employer_tax_withheld),
+		("previous employer gross compensation", row.previous_employer_gross),
+	):
+		amount = _stated_amount(value)
+		if amount is not None:
+			require_non_negative(amount, label)
 	if not _previous_employer_indicated(row):
 		return ZERO
 	return resolve_prior_employer(
