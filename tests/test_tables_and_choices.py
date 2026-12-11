@@ -475,13 +475,39 @@ class LayoutAndChoiceTests(unittest.TestCase):
 	def test_shipped_dat_and_2316_coordinates_wait_for_the_employer(self) -> None:
 		alphalist = shipped_layout("alphalist_1604c.json")
 		form = shipped_layout("bir_form_2316.json")
-		self.assertEqual(alphalist["issuance_ref"], "")
-		self.assertTrue(all(item["width"] == 0 for item in alphalist["fields"]))
+		self.assertEqual(alphalist["issuance_ref"], "RMC No. 25-2024 Annex A")
 		self.assertIn("61-2024", alphalist["citation"])
-		self.assertEqual(form["issuance_ref"], "RMC No. 100-2019")
+		self.assertIn("not in this file", alphalist["citation"])
+		header = alphalist["records"]["header"]
+		self.assertEqual(header[0]["literal"], "H1604C")
+		self.assertEqual(header[0]["width"], 6)
+		schedule_1 = alphalist["records"]["schedule_1_detail"]
+		schedule_2 = alphalist["records"]["schedule_2_detail"]
+		self.assertEqual(len(schedule_1), 49)
+		self.assertEqual(len(schedule_2), 59)
+		self.assertEqual(schedule_1[0]["literal"], "D1")
+		self.assertEqual(schedule_2[0]["literal"], "D2")
+		gross_1 = next(item for item in schedule_1 if item["name"] == "GROSS_COMP_INCOME")
+		gross_2 = next(item for item in schedule_2 if item["name"] == "GROSS_COMP_INCOME")
+		self.assertEqual(gross_1["width"], 14)
+		self.assertEqual(gross_1["format"], "9(11).99")
+		self.assertEqual(gross_2["width"], 14)
+		self.assertEqual(gross_2["format"], "9(11).00")
+		self.assertTrue(all(item["width"] for item in schedule_1))
+		header_line = emit_alphalist_dat(
+			alphalist,
+			[
+				{
+					"record": "header",
+					"TIN": "123456789",
+					"BRANCH_CODE": "0001",
+					"RETRN_PERIOD": "12/31/2025",
+				}
+			],
+		)
+		self.assertEqual(header_line, "H1604C123456789000112/31/2025\r\n")
+		self.assertEqual(form["encs"], "September 2021 (ENCS)")
 		self.assertTrue(all(item["x"] is None and item["page"] is None for item in form["items"]))
-		with self.assertRaises(LayoutIncomplete):
-			emit_alphalist_dat(alphalist, [], schedule_numbers={})
 		with self.assertRaises(LayoutIncomplete):
 			require_2316_coordinates(form)
 		ready = {
@@ -524,8 +550,11 @@ class LayoutAndChoiceTests(unittest.TestCase):
 		)
 		mapped = {item["item"]: item["value"] for item in map_form_2316(payload, form)}
 		self.assertEqual(mapped["22"], Decimal("100"))
-		self.assertEqual(mapped["50"], Decimal("80.00"))
+		self.assertEqual(mapped["39"], Decimal("80"))
+		self.assertEqual(mapped["50"], Decimal("0.00"))
+		self.assertEqual(mapped["52"], Decimal("80.00"))
 		self.assertEqual(mapped["23"], Decimal("180.00"))
+		self.assertIsNone(mapped["44"])
 		filled = {
 			"items": [
 				{"item": "1", "label": "Year", "source": "calendar_year", "page": 1, "x": 10, "y": 20}

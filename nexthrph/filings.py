@@ -1,10 +1,12 @@
 """Filing extracts. Column files follow the package. Positional files follow a versioned layout.
 
 These files are not submitted anywhere. BIR, SSS, PhilHealth, and Pag-IBIG are filed
-on each agency's own site. Due dates are not stored here. A positional alphalist
-.DAT is emitted only after the employer pastes the current annex widths. 2316 item
-numbers follow the January 2018 ENCS; print coordinates stay blank until the employer
-fills them. Bank advice is one generic CSV unless the caller supplies that bank's layout.
+on each agency's own site. Due dates are not stored here. The positional 1604-C
+alphalist follows the record layouts read from Revenue Memorandum Circular No. 25-2024
+Annex A. Version 7.3 widths were not in the Revenue Memorandum Circular No. 61-2024
+PDF, so they are not in that layout. BIR Form 2316 item numbers follow the September
+2021 ENCS. That PDF does not print coordinates, so page, x, and y stay null. Bank
+advice is one generic CSV unless the caller supplies that bank's layout.
 """
 
 from __future__ import annotations
@@ -213,7 +215,7 @@ def bir_alphalist(
 		columns = list(detail[0]) if detail else list(_ALPHALIST_COLUMNS)
 		header = [
 			f"# Alphalist schedule {name} for {year}.",
-			"# Column file. A positional .DAT is written by emit_alphalist_dat after the versioned layout widths are pasted from the current BIR annex.",
+			"# Column file. The positional .DAT is emit_alphalist_dat using the 1604-C record layouts read from RMC No. 25-2024 Annex A.",
 		]
 		files[name] = GeneratedFile(
 			title=name,
@@ -578,16 +580,34 @@ def shipped_layout(filename: str) -> dict:
 		return json.load(handle)
 
 
-def emit_alphalist_dat(layout: dict, records: list[dict], *, schedule_numbers: dict[str, str]) -> str:
-	"""Fixed-width DAT from a layout whose widths and issuance reference are filled in.
+def emit_alphalist_dat(
+	layout: dict,
+	records: list[dict],
+	*,
+	schedule_numbers: dict[str, str] | None = None,
+) -> str:
+	"""Fixed-width DAT from a layout whose widths were read from an annex.
 
-	Revenue Memorandum Circular No. 61-2024 (13 May 2024) tells an extract program
-	to follow the annex of the Alphalist Data Entry and Validation Module then
-	current (Version 7.3). Revenue Memorandum Circular No. 25-2024 published an
-	earlier structure. The annex moves when BIR releases a new module, so the
-	shipped layout has blank widths. This function writes a DAT only after those
-	widths, the issuance reference, and the schedule numbers are pasted.
+	The shipped 1604-C layout is Revenue Memorandum Circular No. 25-2024 Annex A.
+	Each input row names a record type (``header``, ``schedule_1_detail``,
+	``schedule_1_control``, ``schedule_2_detail``, or ``schedule_2_control``).
+	Shaded codes such as D1 and 1604C are literals on that layout.
+
+	Revenue Memorandum Circular No. 61-2024 (13 May 2024) says module version 7.3
+	revised the file structures. That circular's PDF does not include the annex
+	or any width, so this function does not invent a 7.3 line.
+
+	A caller-supplied layout may still pass a flat ``fields`` list. That path
+	writes one line shape and still needs ``schedule_numbers`` when a field
+	source is ``schedule_num``.
 	"""
+	if layout.get("records"):
+		return _emit_annex_records(layout, records)
+	if schedule_numbers is None:
+		raise LayoutIncomplete(
+			"A flat alphalist layout needs schedule_numbers. "
+			"The annex assigns the schedule numbers."
+		)
 	problems = []
 	if not layout.get("issuance_ref"):
 		problems.append("issuance_ref")
@@ -596,8 +616,8 @@ def emit_alphalist_dat(layout: dict, records: list[dict], *, schedule_numbers: d
 			problems.append(item.get("name") or "field")
 	if problems:
 		raise LayoutIncomplete(
-			"The alphalist layout is not ready to emit a DAT. Paste issuance_ref and "
-			"every field width from the annex of the Alphalist module you will submit. "
+			"The alphalist layout is not ready to emit a DAT. "
+			"issuance_ref and every field width have to be read from the annex. "
 			"Missing: " + ", ".join(problems)
 		)
 	newline = layout.get("newline", "\r\n")
@@ -621,8 +641,53 @@ def emit_alphalist_dat(layout: dict, records: list[dict], *, schedule_numbers: d
 	return newline.join(lines) + newline
 
 
+def _emit_annex_records(layout: dict, records: list[dict]) -> str:
+	"""One fixed-width line per row, using the record type named on the row."""
+	if not layout.get("issuance_ref"):
+		raise LayoutIncomplete(
+			"The alphalist layout has no issuance_ref. "
+			"A width is loaded only from the annex that was read."
+		)
+	defined = layout.get("records") or {}
+	problems = []
+	for record_name, fields in defined.items():
+		for item in fields:
+			if not item.get("width"):
+				problems.append(f"{record_name}.{item.get('name') or 'field'}")
+	if problems:
+		raise LayoutIncomplete(
+			"The alphalist layout has a blank width. "
+			"Missing: " + ", ".join(problems)
+		)
+	newline = layout.get("newline", "\r\n")
+	lines = []
+	for record in records:
+		record_name = record.get("record")
+		fields = defined.get(record_name or "")
+		if not fields:
+			raise LayoutIncomplete(
+				f"No annex record is named {record_name}. "
+				"Use header, schedule_1_detail, schedule_1_control, "
+				"schedule_2_detail, or schedule_2_control."
+			)
+		parts = []
+		for item in fields:
+			if "literal" in item:
+				value = item["literal"]
+			else:
+				value = record.get(item.get("source") or item["name"])
+			parts.append(_fit_layout_field(value, item))
+		lines.append("".join(parts))
+	return newline.join(lines) + newline
+
+
 def alphalist_filename(layout: dict, *, tin: str, branch_code: str, return_period: str) -> str:
-	"""File name from the annex pattern, after the employer confirms that pattern.
+	"""File name from Annex B of Revenue Memorandum Circular No. 25-2024.
+
+	The shipped layout sets ``file_name_confirmed`` because that annex was read.
+	A caller-supplied layout still has to set the flag. The return-period token
+	on the annex is eight characters, MMDDYYYY. This function does not rewrite
+	the return period it is given.
 
 	``{tin9}`` and ``{branch4}`` are the nine-digit TIN and the four-digit branch
 	code. Punctuation is removed and a short value is padded with leading zeros.
@@ -675,11 +740,10 @@ def map_form_2316(data: dict, layout: dict | None = None) -> list[dict]:
 def require_2316_coordinates(layout: dict | None = None) -> None:
 	"""Refuse to treat the item map as a print overlay while coordinates are blank.
 
-	Revenue Memorandum Circular No. 100-2019 circularizes BIR Form No. 2316
-	January 2018 (ENCS). That circular publishes the form's item numbers, which
-	the versioned layout uses. It does not publish page coordinates. A later ENCS
-	moves the boxes, so page, x, and y ship null for the employer to fill from
-	the PDF they print.
+	The shipped map is BIR Form No. 2316 September 2021 (ENCS). That PDF has no
+	AcroForm rectangles and does not print page, x, or y, so those values stay
+	null. Revenue Memorandum Circular No. 100-2019 circularized the earlier
+	January 2018 ENCS. A coordinate that was not on the form is not filled in.
 	"""
 	if layout is None:
 		layout = shipped_layout("bir_form_2316.json")
@@ -690,9 +754,9 @@ def require_2316_coordinates(layout: dict | None = None) -> None:
 	]
 	if missing:
 		raise LayoutIncomplete(
-			"2316 print coordinates are blank. Fill page, x, and y from the ENCS PDF "
-			"you print. Item numbers follow RMC No. 100-2019 (January 2018 ENCS). "
-			"A later ENCS replaces this layout file."
+			"2316 print coordinates are blank. The September 2021 ENCS PDF does not "
+			"print page, x, or y, and it has no AcroForm rectangles. "
+			"Item numbers follow that form. No coordinate was guessed."
 		)
 
 
@@ -833,6 +897,11 @@ def _compile_2316(data: dict) -> dict:
 		values["tax_withheld_previous"] = ZERO
 	if present_withheld is not None and previous_withheld is not None:
 		values["tax_withheld_adjusted"] = centavo(money(present_withheld) + money(previous_withheld))
+	pera = data.get("pera_tax_credit")
+	adjusted = values.get("tax_withheld_adjusted")
+	if adjusted is not None and pera is not None:
+		# Item 28 on the September 2021 ENCS is the sum of items 26 and 27.
+		values["total_taxes_withheld"] = centavo(money(adjusted) + money(pera))
 	return values
 
 
@@ -845,12 +914,17 @@ def _fit_layout_field(value: object, item: dict) -> str:
 		return " " * width
 	kind = item.get("kind", "text")
 	if kind == "money":
-		if item.get("format") != "decimal-2":
+		picture = item.get("format")
+		if picture not in ("decimal-2", "9(11).99", "9(11).00"):
 			raise LayoutIncomplete(
-				f"{item['name']} needs format decimal-2, the two-decimal picture, before it can be written."
+				f"{item['name']} needs a two-decimal picture before it can be written. "
+				"The annex pictures read so far are 9(11).99 and 9(11).00."
 			)
 		quantized = money(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 		text = f"{quantized:.2f}"
+		fitted = text.rjust(width)
+	elif kind == "number":
+		text = str(value).replace("\n", " ").replace("\r", " ")
 		fitted = text.rjust(width)
 	else:
 		text = str(value).replace("\n", " ").replace("\r", " ")

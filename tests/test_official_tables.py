@@ -1,7 +1,8 @@
 """Loaded fixtures match the issuances named in the decision note. No site is required.
 
-Daily withholding, alphalist widths, and 2316 coordinates are not asserted as
-figures. Those tables were left blank.
+Daily withholding is not asserted as a figure. That table was left blank.
+Alphalist widths are on the layout read from RMC No. 25-2024 Annex A.
+2316 coordinates are not asserted, because the September 2021 ENCS does not print them.
 """
 
 from __future__ import annotations
@@ -246,4 +247,9 @@ class OfficialTableTests(unittest.TestCase):
 		}
 		for fieldname, default in expected.items():
 			self.assertEqual(fields[fieldname]["default"], default, fieldname)
+		government = fields["dm_government_monetized_leave"]
+		self.assertEqual(government["fieldtype"], "Currency")
+		self.assertNotIn("default", government)
+		self.assertIn("paragraph (b)", government["description"])
+		self.assertIn("No package default", government["description"])
 		self.assertIn("P2,000.00", fields["dm_medical_dependents_monthly"]["description"])

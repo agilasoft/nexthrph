@@ -1,29 +1,1593 @@
 {
   "layout_id": "bir-1604c-alphalist",
-  "layout_version": 1,
+  "layout_version": 2,
   "form": "1604-C alphalist",
-  "status": "employer-fills-widths",
-  "issuance_ref": "",
+  "status": "read-from-rmc-25-2024-annex-a",
+  "issuance_ref": "RMC No. 25-2024 Annex A",
   "module_version": "",
-  "file_name_confirmed": false,
+  "file_name_confirmed": true,
   "file_name_pattern": "{tin9}{branch4}{return_period}1604C.DAT",
+  "file_name": {
+    "pattern": "<TIN><BC><RETURN PERIOD><FORM TYPE>.DAT",
+    "tin_width": 9,
+    "branch_width": 4,
+    "return_period_format": "MMDDYYYY",
+    "return_period_width": 8,
+    "form_type": "1604C",
+    "form_type_width": 5,
+    "source": "RMC No. 25-2024 Annex B"
+  },
   "newline": "\r\n",
-  "citation": "Revenue Memorandum Circular No. 61-2024 (13 May 2024) requires an extract program to follow Annexes A and B of the Alphalist Data Entry and Validation Module then current (Version 7.3). Revenue Memorandum Circular No. 25-2024 published an earlier structure. BIR replaces the annex when it releases a new module. This file therefore ships with field sources this app can fill, width 0, and a blank issuance reference. It is not the annex order. Replace the field array with the annex you will submit, set every width and format, and set issuance_ref. emit_alphalist_dat writes a fixed-width DAT only after that paste. Schedule numbers are passed at emit time and are not stored here.",
-  "fields": [
-    {"name": "SCHEDULE_NUM", "source": "schedule_num", "width": 0, "kind": "text", "required": true},
-    {"name": "EMPLOYEE_TIN", "source": "employee_tin", "width": 0, "kind": "text", "required": true},
-    {"name": "EMPLOYEE_BRANCH_CODE", "source": "employee_branch_code", "width": 0, "kind": "text", "required": false},
-    {"name": "LAST_NAME", "source": "last_name", "width": 0, "kind": "text", "required": true},
-    {"name": "FIRST_NAME", "source": "first_name", "width": 0, "kind": "text", "required": true},
-    {"name": "MIDDLE_NAME", "source": "middle_name", "width": 0, "kind": "text", "required": false},
-    {"name": "GROSS_COMPENSATION", "source": "gross_compensation", "width": 0, "kind": "money", "format": "", "required": true},
-    {"name": "TAXABLE_COMPENSATION", "source": "taxable_compensation", "width": 0, "kind": "money", "format": "", "required": true},
-    {"name": "TAX_WITHHELD", "source": "tax_withheld", "width": 0, "kind": "money", "format": "", "required": true},
-    {"name": "PREVIOUS_EMPLOYER_TAXABLE_LINE", "source": "previous_employer_taxable_line", "width": 0, "kind": "money", "format": "", "required": false},
-    {"name": "PREVIOUS_EMPLOYER_GROSS", "source": "previous_employer_gross", "width": 0, "kind": "money", "format": "", "required": false},
-    {"name": "PREVIOUS_EMPLOYER_TAX_WITHHELD", "source": "previous_employer_tax_withheld", "width": 0, "kind": "money", "format": "", "required": false},
-    {"name": "EMPLOYMENT_FROM", "source": "employment_from", "width": 0, "kind": "text", "required": false},
-    {"name": "EMPLOYMENT_TO", "source": "employment_to", "width": 0, "kind": "text", "required": false},
-    {"name": "MINIMUM_WAGE_EARNER", "source": "minimum_wage_earner", "width": 0, "kind": "text", "required": false}
-  ]
+  "citation": "Revenue Memorandum Circular No. 25-2024 (13 February 2024) Annex A, read from the PDF on bir-cdn.bir.gov.ph, is the 1604-C file structure in this file. Schedule 1 (D1 detail, C1 control) is the alphalist of employees declared on BIR Form 2316. Schedule 2 (D2 detail, C2 control) is the alphalist of minimum wage earners. The header form type is H1604C, width 6. Detail and control form type is 1604C, width 5. D1, D2, C1, and C2 are the shaded schedule numbers on the annex. Schedule 1 money fields print as 9(11).99, width 14. Schedule 2 money fields print as 9(11).00, width 14. Annex B of the same circular names the file <TIN><BC><RETURN PERIOD><FORM TYPE>.DAT. The return-period token is MMDDYYYY, width 8. The form-type token is 1604C, width 5. The record field RETRN_PERIOD is a separate 10-character MM/DD/YYYY. Revenue Memorandum Circular No. 61-2024 (13 May 2024) says Alphalist module version 7.3 has revised file structures in its Annexes A and B. The circular PDF on bir-cdn is one page and does not include those annexes or any column width. Version 7.3 widths are not in this file. No width was guessed. List-of-values codes read from the annex: employment status R Regular, S Seasonal, C Casual, P Probationary, CP Contractual/Project-Based, AL Apprentice/Learners; reason of separation NA, T Terminated/Resigned, TR Transferred, R Retirement, D Death; substituted filing Y Yes, N No.",
+  "values": {
+    "EMPLOYMENT_STATUS": {
+      "R": "Regular",
+      "S": "Seasonal",
+      "C": "Casual",
+      "P": "Probationary",
+      "CP": "Contractual/Project-Based",
+      "AL": "Apprentice/Learners"
+    },
+    "REASON_SEPARATION": {
+      "NA": "N/A",
+      "T": "Terminated/Resigned",
+      "TR": "Transferred",
+      "R": "Retirement",
+      "D": "Death"
+    },
+    "SUBS_FILING": {
+      "Y": "Yes",
+      "N": "No"
+    }
+  },
+  "records": {
+    "header": [
+      {
+        "name": "FTYPE_CODE",
+        "source": "FTYPE_CODE",
+        "width": 6,
+        "kind": "text",
+        "literal": "H1604C",
+        "required": false
+      },
+      {
+        "name": "TIN",
+        "source": "TIN",
+        "width": 9,
+        "kind": "text",
+        "format": "999999999",
+        "required": true
+      },
+      {
+        "name": "BRANCH_CODE",
+        "source": "BRANCH_CODE",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": true
+      },
+      {
+        "name": "RETRN_PERIOD",
+        "source": "RETRN_PERIOD",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      }
+    ],
+    "schedule_1_detail": [
+      {
+        "name": "SCHEDULE_NUM",
+        "source": "SCHEDULE_NUM",
+        "width": 2,
+        "kind": "text",
+        "literal": "D1",
+        "required": false
+      },
+      {
+        "name": "FTYPE_CODE",
+        "source": "FTYPE_CODE",
+        "width": 5,
+        "kind": "text",
+        "literal": "1604C",
+        "required": false
+      },
+      {
+        "name": "TIN_EMPYR",
+        "source": "TIN_EMPYR",
+        "width": 9,
+        "kind": "text",
+        "format": "999999999",
+        "required": true
+      },
+      {
+        "name": "BRANCH_CODE_EMPLYR",
+        "source": "BRANCH_CODE_EMPLYR",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": true
+      },
+      {
+        "name": "RETRN_PERIOD",
+        "source": "RETRN_PERIOD",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      },
+      {
+        "name": "SEQ_NUM",
+        "source": "SEQ_NUM",
+        "width": 6,
+        "kind": "number",
+        "format": "999999",
+        "required": true
+      },
+      {
+        "name": "TIN",
+        "source": "TIN",
+        "width": 9,
+        "kind": "text",
+        "format": "999999999",
+        "required": true
+      },
+      {
+        "name": "BRANCH_CODE",
+        "source": "BRANCH_CODE",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": true
+      },
+      {
+        "name": "LAST_NAME",
+        "source": "LAST_NAME",
+        "width": 30,
+        "kind": "text",
+        "format": "X(30)",
+        "required": true
+      },
+      {
+        "name": "FIRST_NAME",
+        "source": "FIRST_NAME",
+        "width": 30,
+        "kind": "text",
+        "format": "X(30)",
+        "required": true
+      },
+      {
+        "name": "MIDDLE_NAME",
+        "source": "MIDDLE_NAME",
+        "width": 30,
+        "kind": "text",
+        "format": "X(30)",
+        "required": false
+      },
+      {
+        "name": "REGION_NUM",
+        "source": "REGION_NUM",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": false
+      },
+      {
+        "name": "PREV_NONTAX_GROSS_COMP_INCOME",
+        "source": "PREV_NONTAX_GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_BASIC_SMW",
+        "source": "PREV_NONTAX_BASIC_SMW",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_13TH_MONTH",
+        "source": "PREV_NONTAX_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_DE_MINIMIS",
+        "source": "PREV_NONTAX_DE_MINIMIS",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_SSS_ETC",
+        "source": "PREV_NONTAX_SSS_ETC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_SALARIES",
+        "source": "PREV_NONTAX_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TOTAL_NONTAX_COMP_INCOME",
+        "source": "PREV_TOTAL_NONTAX_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_BASIC_SALARY",
+        "source": "PREV_TAXABLE_BASIC_SALARY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_13TH_MONTH",
+        "source": "PREV_TAXABLE_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_SALARIES",
+        "source": "PREV_TAXABLE_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TOTAL_TAXABLE",
+        "source": "PREV_TOTAL_TAXABLE",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "EMPLOYMENT_FROM",
+        "source": "EMPLOYMENT_FROM",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      },
+      {
+        "name": "EMPLOYMENT_TO",
+        "source": "EMPLOYMENT_TO",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_GROSS_COMP_INCOME",
+        "source": "PRES_NONTAX_GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "NONTAX_BASIC_SAL",
+        "source": "NONTAX_BASIC_SAL",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_13TH_MONTH",
+        "source": "PRES_NONTAX_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_DE_MINIMIS",
+        "source": "PRES_NONTAX_DE_MINIMIS",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_SSS_ETC",
+        "source": "PRES_NONTAX_SSS_ETC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_SALARIES",
+        "source": "PRES_NONTAX_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TOTAL_NONTAX_COMP_INCOME",
+        "source": "PRES_TOTAL_NONTAX_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "TAX_BASIC_SAL",
+        "source": "TAX_BASIC_SAL",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TAXABLE_13TH_MONTH",
+        "source": "PRES_TAXABLE_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TAXABLE_SALARIES",
+        "source": "PRES_TAXABLE_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TOTAL_COMP",
+        "source": "PRES_TOTAL_COMP",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "GROSS_COMP_INCOME",
+        "source": "GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "NET_TAXABLE_COMP_INCOME",
+        "source": "NET_TAXABLE_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "TAX_DUE",
+        "source": "TAX_DUE",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TAX_WTHLD",
+        "source": "PREV_TAX_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TAX_WTHLD",
+        "source": "PRES_TAX_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "AMT_WTHLD_DEC",
+        "source": "AMT_WTHLD_DEC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "OVER_WTHLD",
+        "source": "OVER_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "ACTUAL_AMT_WTHLD",
+        "source": "ACTUAL_AMT_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "NATIONALITY",
+        "source": "NATIONALITY",
+        "width": 30,
+        "kind": "text",
+        "format": "X(30)",
+        "required": false
+      },
+      {
+        "name": "EMPLOYMENT_STATUS",
+        "source": "EMPLOYMENT_STATUS",
+        "width": 2,
+        "kind": "text",
+        "required": false
+      },
+      {
+        "name": "REASON_SEPARATION",
+        "source": "REASON_SEPARATION",
+        "width": 2,
+        "kind": "text",
+        "required": false
+      },
+      {
+        "name": "SUBS_FILING",
+        "source": "SUBS_FILING",
+        "width": 2,
+        "kind": "text",
+        "required": false
+      },
+      {
+        "name": "TAX_CREDIT_PERA",
+        "source": "TAX_CREDIT_PERA",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      }
+    ],
+    "schedule_1_control": [
+      {
+        "name": "SCHEDULE_NUM",
+        "source": "SCHEDULE_NUM",
+        "width": 2,
+        "kind": "text",
+        "literal": "C1",
+        "required": false
+      },
+      {
+        "name": "FTYPE_CODE",
+        "source": "FTYPE_CODE",
+        "width": 5,
+        "kind": "text",
+        "literal": "1604C",
+        "required": false
+      },
+      {
+        "name": "TIN_EMPYR",
+        "source": "TIN_EMPYR",
+        "width": 9,
+        "kind": "text",
+        "format": "999999999",
+        "required": true
+      },
+      {
+        "name": "BRANCH_CODE_EMPLYR",
+        "source": "BRANCH_CODE_EMPLYR",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": true
+      },
+      {
+        "name": "RETRN_PERIOD",
+        "source": "RETRN_PERIOD",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_GROSS_COMP_INCOME",
+        "source": "PREV_NONTAX_GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_BASIC_SMW",
+        "source": "PREV_NONTAX_BASIC_SMW",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_13TH_MONTH",
+        "source": "PREV_NONTAX_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_DE_MINIMIS",
+        "source": "PREV_NONTAX_DE_MINIMIS",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_SSS_ETC",
+        "source": "PREV_NONTAX_SSS_ETC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_SALARIES",
+        "source": "PREV_NONTAX_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TOTAL_NONTAX_COMP_INCOME",
+        "source": "PREV_TOTAL_NONTAX_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_BASIC_SALARY",
+        "source": "PREV_TAXABLE_BASIC_SALARY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_13TH_MONTH",
+        "source": "PREV_TAXABLE_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_SALARIES",
+        "source": "PREV_TAXABLE_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TOTAL_TAXABLE",
+        "source": "PREV_TOTAL_TAXABLE",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_GROSS_COMP_INCOME",
+        "source": "PRES_NONTAX_GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "NONTAX_BASIC_SAL",
+        "source": "NONTAX_BASIC_SAL",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_13TH_MONTH",
+        "source": "PRES_NONTAX_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_DE_MINIMIS",
+        "source": "PRES_NONTAX_DE_MINIMIS",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_SSS_ETC",
+        "source": "PRES_NONTAX_SSS_ETC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_SALARIES",
+        "source": "PRES_NONTAX_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TOTAL_NONTAX_COMP_INCOME",
+        "source": "PRES_TOTAL_NONTAX_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "TAX_BASIC_SAL",
+        "source": "TAX_BASIC_SAL",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TAXABLE_13TH_MONTH",
+        "source": "PRES_TAXABLE_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TAXABLE_SALARIES",
+        "source": "PRES_TAXABLE_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TOTAL_COMP",
+        "source": "PRES_TOTAL_COMP",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "GROSS_COMP_INCOME",
+        "source": "GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "NET_TAXABLE_COMP_INCOME",
+        "source": "NET_TAXABLE_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "TAX_DUE",
+        "source": "TAX_DUE",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PREV_TAX_WTHLD",
+        "source": "PREV_TAX_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "PRES_TAX_WTHLD",
+        "source": "PRES_TAX_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "AMT_WTHLD_DEC",
+        "source": "AMT_WTHLD_DEC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "OVER_WTHLD",
+        "source": "OVER_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "ACTUAL_AMT_WTHLD",
+        "source": "ACTUAL_AMT_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      },
+      {
+        "name": "TAX_CREDIT_PERA",
+        "source": "TAX_CREDIT_PERA",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).99",
+        "required": true
+      }
+    ],
+    "schedule_2_detail": [
+      {
+        "name": "SCHEDULE_NUM",
+        "source": "SCHEDULE_NUM",
+        "width": 2,
+        "kind": "text",
+        "literal": "D2",
+        "required": false
+      },
+      {
+        "name": "FTYPE_CODE",
+        "source": "FTYPE_CODE",
+        "width": 5,
+        "kind": "text",
+        "literal": "1604C",
+        "required": false
+      },
+      {
+        "name": "TIN_EMPYR",
+        "source": "TIN_EMPYR",
+        "width": 9,
+        "kind": "text",
+        "format": "999999999",
+        "required": true
+      },
+      {
+        "name": "BRANCH_CODE_EMPLYR",
+        "source": "BRANCH_CODE_EMPLYR",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": true
+      },
+      {
+        "name": "RETRN_PERIOD",
+        "source": "RETRN_PERIOD",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      },
+      {
+        "name": "SEQ_NUM",
+        "source": "SEQ_NUM",
+        "width": 6,
+        "kind": "number",
+        "format": "999999",
+        "required": true
+      },
+      {
+        "name": "TIN",
+        "source": "TIN",
+        "width": 9,
+        "kind": "text",
+        "format": "999999999",
+        "required": true
+      },
+      {
+        "name": "BRANCH_CODE",
+        "source": "BRANCH_CODE",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": true
+      },
+      {
+        "name": "LAST_NAME",
+        "source": "LAST_NAME",
+        "width": 30,
+        "kind": "text",
+        "format": "X(30)",
+        "required": true
+      },
+      {
+        "name": "FIRST_NAME",
+        "source": "FIRST_NAME",
+        "width": 30,
+        "kind": "text",
+        "format": "X(30)",
+        "required": true
+      },
+      {
+        "name": "MIDDLE_NAME",
+        "source": "MIDDLE_NAME",
+        "width": 30,
+        "kind": "text",
+        "format": "X(30)",
+        "required": false
+      },
+      {
+        "name": "REGION_NUM",
+        "source": "REGION_NUM",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": false
+      },
+      {
+        "name": "PREV_NONTAX_GROSS_COMP_INCOME",
+        "source": "PREV_NONTAX_GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_BASIC_SMW",
+        "source": "PREV_NONTAX_BASIC_SMW",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_HOLIDAY_PAY",
+        "source": "PREV_NONTAX_HOLIDAY_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_OVERTIME_PAY",
+        "source": "PREV_NONTAX_OVERTIME_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_NIGHT_DIFF",
+        "source": "PREV_NONTAX_NIGHT_DIFF",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_HAZARD_PAY",
+        "source": "PREV_NONTAX_HAZARD_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_13TH_MONTH",
+        "source": "PREV_NONTAX_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_DE_MINIMIS",
+        "source": "PREV_NONTAX_DE_MINIMIS",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_SSS_ETC",
+        "source": "PREV_NONTAX_SSS_ETC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_SALARIES",
+        "source": "PREV_NONTAX_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TOTAL_NONTAX_COMP_INCOME",
+        "source": "PREV_TOTAL_NONTAX_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_13TH_MONTH",
+        "source": "PREV_TAXABLE_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_SALARIES",
+        "source": "PREV_TAXABLE_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TOTAL_TAXABLE",
+        "source": "PREV_TOTAL_TAXABLE",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "EMPLOYMENT_FROM",
+        "source": "EMPLOYMENT_FROM",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      },
+      {
+        "name": "EMPLOYMENT_TO",
+        "source": "EMPLOYMENT_TO",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_GROSS_COMP_INCOME",
+        "source": "PRES_NONTAX_GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_BASIC_SMW_DAY",
+        "source": "PRES_NONTAX_BASIC_SMW_DAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_BASIC_SMW_MONTH",
+        "source": "PRES_NONTAX_BASIC_SMW_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_BASIC_SMW_YEAR",
+        "source": "PRES_NONTAX_BASIC_SMW_YEAR",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "FACTOR_USED",
+        "source": "FACTOR_USED",
+        "width": 3,
+        "kind": "number",
+        "format": "999",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_HOLIDAY_PAY",
+        "source": "PRES_NONTAX_HOLIDAY_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_OVERTIME_PAY",
+        "source": "PRES_NONTAX_OVERTIME_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_NIGHT_DIFF",
+        "source": "PRES_NONTAX_NIGHT_DIFF",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_HAZARD_PAY",
+        "source": "PRES_NONTAX_HAZARD_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_13TH_MONTH",
+        "source": "PRES_NONTAX_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_DE_MINIMIS",
+        "source": "PRES_NONTAX_DE_MINIMIS",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_SSS_ETC",
+        "source": "PRES_NONTAX_SSS_ETC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_SALARIES",
+        "source": "PRES_NONTAX_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TOTAL_NONTAX_COMP_INCOME",
+        "source": "PRES_TOTAL_NONTAX_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TAXABLE_13TH_MONTH",
+        "source": "PRES_TAXABLE_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TAXABLE_SALARIES",
+        "source": "PRES_TAXABLE_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TOTAL_COMP",
+        "source": "PRES_TOTAL_COMP",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "GROSS_COMP_INCOME",
+        "source": "GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "NET_TAXABLE_COMP_INCOME",
+        "source": "NET_TAXABLE_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "TAX_DUE",
+        "source": "TAX_DUE",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TAX_WTHLD",
+        "source": "PREV_TAX_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TAX_WTHLD",
+        "source": "PRES_TAX_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "AMT_WTHLD_DEC",
+        "source": "AMT_WTHLD_DEC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "OVER_WTHLD",
+        "source": "OVER_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "ACTUAL_AMT_WTHLD",
+        "source": "ACTUAL_AMT_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "NATIONALITY",
+        "source": "NATIONALITY",
+        "width": 30,
+        "kind": "text",
+        "format": "X(30)",
+        "required": false
+      },
+      {
+        "name": "EMPLOYMENT_STATUS",
+        "source": "EMPLOYMENT_STATUS",
+        "width": 2,
+        "kind": "text",
+        "required": false
+      },
+      {
+        "name": "REASON_SEPARATION",
+        "source": "REASON_SEPARATION",
+        "width": 2,
+        "kind": "text",
+        "required": false
+      },
+      {
+        "name": "SUBS_FILING",
+        "source": "SUBS_FILING",
+        "width": 2,
+        "kind": "text",
+        "required": false
+      },
+      {
+        "name": "TAX_CREDIT_PERA",
+        "source": "TAX_CREDIT_PERA",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "NONTAX_BASIC_SAL",
+        "source": "NONTAX_BASIC_SAL",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      }
+    ],
+    "schedule_2_control": [
+      {
+        "name": "SCHEDULE_NUM",
+        "source": "SCHEDULE_NUM",
+        "width": 2,
+        "kind": "text",
+        "literal": "C2",
+        "required": false
+      },
+      {
+        "name": "FTYPE_CODE",
+        "source": "FTYPE_CODE",
+        "width": 5,
+        "kind": "text",
+        "literal": "1604C",
+        "required": false
+      },
+      {
+        "name": "TIN_EMPYR",
+        "source": "TIN_EMPYR",
+        "width": 9,
+        "kind": "text",
+        "format": "999999999",
+        "required": true
+      },
+      {
+        "name": "BRANCH_CODE_EMPLYR",
+        "source": "BRANCH_CODE_EMPLYR",
+        "width": 4,
+        "kind": "text",
+        "format": "9999",
+        "required": true
+      },
+      {
+        "name": "RETRN_PERIOD",
+        "source": "RETRN_PERIOD",
+        "width": 10,
+        "kind": "text",
+        "format": "MM/DD/YYYY",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_GROSS_COMP_INCOME",
+        "source": "PREV_NONTAX_GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_BASIC_SMW",
+        "source": "PREV_NONTAX_BASIC_SMW",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_HOLIDAY_PAY",
+        "source": "PREV_NONTAX_HOLIDAY_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_OVERTIME_PAY",
+        "source": "PREV_NONTAX_OVERTIME_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_NIGHT_DIFF",
+        "source": "PREV_NONTAX_NIGHT_DIFF",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_HAZARD_PAY",
+        "source": "PREV_NONTAX_HAZARD_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_13TH_MONTH",
+        "source": "PREV_NONTAX_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_DE_MINIMIS",
+        "source": "PREV_NONTAX_DE_MINIMIS",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_SSS_ETC",
+        "source": "PREV_NONTAX_SSS_ETC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_NONTAX_SALARIES",
+        "source": "PREV_NONTAX_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TOTAL_NONTAX_COMP_INCOME",
+        "source": "PREV_TOTAL_NONTAX_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_13TH_MONTH",
+        "source": "PREV_TAXABLE_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TAXABLE_SALARIES",
+        "source": "PREV_TAXABLE_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TOTAL_TAXABLE",
+        "source": "PREV_TOTAL_TAXABLE",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_GROSS_COMP_INCOME",
+        "source": "PRES_NONTAX_GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_BASIC_SMW_DAY",
+        "source": "PRES_NONTAX_BASIC_SMW_DAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_BASIC_SMW_MONTH",
+        "source": "PRES_NONTAX_BASIC_SMW_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_BASIC_SMW_YEAR",
+        "source": "PRES_NONTAX_BASIC_SMW_YEAR",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_HOLIDAY_PAY",
+        "source": "PRES_NONTAX_HOLIDAY_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_OVERTIME_PAY",
+        "source": "PRES_NONTAX_OVERTIME_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_NIGHT_DIFF",
+        "source": "PRES_NONTAX_NIGHT_DIFF",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_HAZARD_PAY",
+        "source": "PRES_NONTAX_HAZARD_PAY",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_13TH_MONTH",
+        "source": "PRES_NONTAX_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_DE_MINIMIS",
+        "source": "PRES_NONTAX_DE_MINIMIS",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_SSS_ETC",
+        "source": "PRES_NONTAX_SSS_ETC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_NONTAX_SALARIES",
+        "source": "PRES_NONTAX_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TOTAL_NONTAX_COMP_INCOME",
+        "source": "PRES_TOTAL_NONTAX_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TAXABLE_13TH_MONTH",
+        "source": "PRES_TAXABLE_13TH_MONTH",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TAXABLE_SALARIES",
+        "source": "PRES_TAXABLE_SALARIES",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TOTAL_COMP",
+        "source": "PRES_TOTAL_COMP",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "GROSS_COMP_INCOME",
+        "source": "GROSS_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "NET_TAXABLE_COMP_INCOME",
+        "source": "NET_TAXABLE_COMP_INCOME",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "TAX_DUE",
+        "source": "TAX_DUE",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PREV_TAX_WTHLD",
+        "source": "PREV_TAX_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "PRES_TAX_WTHLD",
+        "source": "PRES_TAX_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "AMT_WTHLD_DEC",
+        "source": "AMT_WTHLD_DEC",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "OVER_WTHLD",
+        "source": "OVER_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "ACTUAL_AMT_WTHLD",
+        "source": "ACTUAL_AMT_WTHLD",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "TAX_CREDIT_PERA",
+        "source": "TAX_CREDIT_PERA",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      },
+      {
+        "name": "NONTAX_BASIC_SAL",
+        "source": "NONTAX_BASIC_SAL",
+        "width": 14,
+        "kind": "money",
+        "format": "9(11).00",
+        "required": true
+      }
+    ]
+  }
 }
