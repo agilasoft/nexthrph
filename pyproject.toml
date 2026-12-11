@@ -15,3 +15,9 @@ build-backend = "flit_core.buildapi"
 
 [tool.flit.module]
 name = "nexthrph"
+
+# Frappe Cloud reads this when the app is added to a bench.
+# Comma-separated bounds are required. This matches Frappe HR v16.
+[tool.bench.frappe-dependencies]
+frappe = ">=16.0.0-dev,<17.0.0"
+hrms = ">=16.0.0-dev,<17.0.0"
