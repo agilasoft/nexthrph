@@ -18,7 +18,9 @@ from nexthrph.advisory import (
 	SourceRow,
 	YearTurnCheck,
 	auto_repeat_plans,
+	change_blocks_payroll,
 	is_scheduled_open,
+	is_this_repeats_copy,
 	payroll_submit_block,
 	pin_target,
 	template_run,
@@ -46,11 +48,11 @@ def maintain_auto_repeats() -> None:
 	}
 	for plan in auto_repeat_plans(opened):
 		repeat_name = _ensure_repeat(plan, templates[plan.run_type])
-		opened_today = _run_opened_on(plan.run_type, opened)
+		opened_today = _run_opened_on(plan.run_type, opened, repeat_name)
 		if is_scheduled_open(plan.run_type, opened) and not opened_today:
 			stored = frappe.db.get_value("Auto Repeat", repeat_name, "next_schedule_date")
 			if not stored or getdate(stored) != opened:
-				_insert_run(plan.run_type, opened)
+				_insert_run(plan.run_type, opened, repeat_name)
 				opened_today = True
 		frappe.db.set_value(
 			"Auto Repeat",
@@ -166,7 +168,7 @@ def _repeat_matches(doc, plan: RepeatPlan) -> bool:
 	return bool(stored_start and plan.start_date <= stored_start <= plan.end_date)
 
 
-def _insert_run(run_type: str, opened) -> None:
+def _insert_run(run_type: str, opened, repeat_name: str) -> None:
 	doc = frappe.get_doc(
 		{
 			"doctype": DOCTYPE,
@@ -174,18 +176,32 @@ def _insert_run(run_type: str, opened) -> None:
 			"opened_on": opened,
 			"status": "Draft",
 			"is_template": 0,
+			"auto_repeat": repeat_name,
 		}
 	)
 	doc.insert(ignore_permissions=True)
+	# The field is read-only on the form. Keep the link so a later pass can
+	# tell this shared copy from a manual run opened the same day.
+	doc.db_set("auto_repeat", repeat_name, update_modified=False)
 
 
-def _run_opened_on(run_type: str, opened) -> bool:
-	return bool(
-		frappe.db.exists(
-			DOCTYPE,
-			{"run_type": run_type, "opened_on": opened, "is_template": 0},
-		)
+def _run_opened_on(run_type: str, opened, repeat_name: str) -> bool:
+	"""True when this Auto Repeat already opened today's shared run.
+
+	A manual catch-up has an empty auto_repeat, so it does not suppress the
+	shared copy. The field is read-only on the form; this insert sets it.
+	"""
+	names = frappe.db.get_all(
+		DOCTYPE,
+		filters={"run_type": run_type, "opened_on": opened, "is_template": 0},
+		pluck="name",
+		ignore_permissions=True,
 	)
+	for name in names:
+		linked = frappe.db.get_value(DOCTYPE, name, "auto_repeat")
+		if is_this_repeats_copy(linked, repeat_name):
+			return True
+	return False
 
 
 def _linked_check(name: str | None) -> LinkedCheck | None:
@@ -194,7 +210,15 @@ def _linked_check(name: str | None) -> LinkedCheck | None:
 	row = frappe.db.get_value(
 		DOCTYPE,
 		name,
-		["name", "company", "run_type", "payroll_month", "status", "is_template"],
+		[
+			"name",
+			"company",
+			"run_type",
+			"payroll_month",
+			"status",
+			"is_template",
+			"docstatus",
+		],
 		as_dict=True,
 	)
 	if not row or not row.payroll_month:
@@ -206,6 +230,7 @@ def _linked_check(name: str | None) -> LinkedCheck | None:
 		payroll_month=getdate(row.payroll_month),
 		status=row.status,
 		is_template=bool(row.is_template),
+		cancelled=int(row.docstatus or 0) == 2,
 	)
 
 
@@ -218,7 +243,7 @@ def _year_turn_checks(company: str, payroll_month) -> list[YearTurnCheck]:
 			"is_template": 0,
 			"payroll_month": payroll_month,
 		},
-		fields=["name", "status", "payroll_month"],
+		fields=["name", "status", "payroll_month", "docstatus"],
 		ignore_permissions=True,
 	)
 	return [
@@ -226,6 +251,7 @@ def _year_turn_checks(company: str, payroll_month) -> list[YearTurnCheck]:
 			name=row.name,
 			status=row.status,
 			payroll_month=getdate(row.payroll_month),
+			cancelled=int(row.docstatus or 0) == 2,
 		)
 		for row in rows
 		if row.payroll_month
@@ -236,14 +262,16 @@ def _open_effectivities(company: str, start, end) -> list[OpenEffectivity]:
 	parents = frappe.db.get_all(
 		DOCTYPE,
 		filters={
-			"company": company,
 			"is_template": 0,
 			"status": ["not in", list(APPROVED_STATUSES)],
 			"docstatus": ["<", 2],
 		},
-		fields=["name", "status"],
+		fields=["name", "status", "company"],
 		ignore_permissions=True,
 	)
+	parents = [
+		row for row in parents if change_blocks_payroll(row.company, company)
+	]
 	if not parents:
 		return []
 	by_name = {row.name: row.status for row in parents}

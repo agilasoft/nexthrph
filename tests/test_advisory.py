@@ -29,7 +29,9 @@ from nexthrph.advisory import (
 	assign_actors,
 	auto_repeat_plans,
 	baseline_previous,
+	change_blocks_payroll,
 	is_scheduled_open,
+	is_this_repeats_copy,
 	next_year_turn_open,
 	payroll_month_for,
 	payroll_submit_block,
@@ -283,6 +285,13 @@ class ScheduleTests(unittest.TestCase):
 		self.assertEqual(following, monday + timedelta(days=7))
 		self.assertTrue(is_scheduled_open(YEAR_TURN, following))
 
+	def test_a_manual_run_does_not_count_as_the_shared_scheduled_copy(self) -> None:
+		repeat = "PH Monthly statutory advisory"
+		self.assertTrue(is_this_repeats_copy(repeat, repeat))
+		self.assertFalse(is_this_repeats_copy("", repeat))
+		self.assertFalse(is_this_repeats_copy(None, repeat))
+		self.assertFalse(is_this_repeats_copy("PH Year-turn statutory advisory", repeat))
+
 
 class ValidationTests(unittest.TestCase):
 	def test_template_stays_draft_with_every_source(self) -> None:
@@ -413,6 +422,32 @@ class ValidationTests(unittest.TestCase):
 		)
 		errors = validate_run(run, baseline_previous())
 		self.assertTrue(any("February 2027" in error for error in errors))
+
+	def test_a_change_needs_a_company_even_while_draft(self) -> None:
+		unassigned = AdvisoryRun(
+			run_type=MONTHLY,
+			status=DRAFT,
+			payroll_month=date(2027, 2, 1),
+			opened_on=date(2027, 1, 20),
+			sources=seed_sources(),
+		)
+		self.assertEqual(validate_run(unassigned, baseline_previous()), [])
+		sources = list(seed_sources())
+		sources[3] = _done(
+			"SSS",
+			result=RESULT_CHANGE,
+			effectivity=date(2027, 2, 1),
+			objects_updated="PH SSS Contribution Schedule",
+		)
+		changed = AdvisoryRun(
+			run_type=MONTHLY,
+			status=DRAFT,
+			payroll_month=date(2027, 2, 1),
+			opened_on=date(2027, 1, 20),
+			sources=tuple(sources),
+		)
+		errors = validate_run(changed, baseline_previous())
+		self.assertTrue(any("Set the company" in error for error in errors))
 
 
 class PayrollGateTests(unittest.TestCase):
@@ -566,6 +601,80 @@ class PayrollGateTests(unittest.TestCase):
 		)
 		self.assertIn("2027-01-01", blocked)
 		self.assertIn("Change pending", blocked)
+
+	def test_a_cancelled_run_does_not_clear_or_hold_payroll(self) -> None:
+		start = date(2027, 2, 1)
+		end = date(2027, 2, 15)
+		cancelled = LinkedCheck(
+			name="PH-SAC-Monthly-00009",
+			company="Acme",
+			run_type=MONTHLY,
+			payroll_month=start,
+			status=STATUS_NO_CHANGE,
+			cancelled=True,
+		)
+		first = payroll_submit_block(
+			company="Acme",
+			start_date=start,
+			end_date=end,
+			linked=cancelled,
+			submitted_starts=[],
+			year_turn=[],
+			open_effectivities=[],
+		)
+		self.assertIn("cancelled", first)
+		cancelled_draft = LinkedCheck(
+			name="PH-SAC-Monthly-00010",
+			company="Acme",
+			run_type=MONTHLY,
+			payroll_month=start,
+			status=DRAFT,
+			cancelled=True,
+		)
+		later = payroll_submit_block(
+			company="Acme",
+			start_date=date(2027, 2, 16),
+			end_date=date(2027, 2, 28),
+			linked=cancelled_draft,
+			submitted_starts=[start],
+			year_turn=[],
+			open_effectivities=[],
+		)
+		self.assertIsNone(later)
+		january = date(2027, 1, 1)
+		linked = self._monthly(APPLIED, january)
+		cancelled_open = YearTurnCheck("PH-SAC-Year-turn-00009", DRAFT, january, cancelled=True)
+		cancelled_approved = YearTurnCheck(
+			"PH-SAC-Year-turn-00008", STATUS_NO_CHANGE, january, cancelled=True
+		)
+		still_waiting = payroll_submit_block(
+			company="Acme",
+			start_date=january,
+			end_date=date(2027, 1, 15),
+			linked=linked,
+			submitted_starts=[],
+			year_turn=[cancelled_approved, cancelled_open],
+			open_effectivities=[],
+		)
+		self.assertIn("approved Year-turn", still_waiting)
+		live = YearTurnCheck("PH-SAC-Year-turn-00002", STATUS_NO_CHANGE, january)
+		self.assertIsNone(
+			payroll_submit_block(
+				company="Acme",
+				start_date=january,
+				end_date=date(2027, 1, 15),
+				linked=linked,
+				submitted_starts=[],
+				year_turn=[cancelled_open, live],
+				open_effectivities=[],
+			)
+		)
+
+	def test_an_unassigned_change_blocks_every_company(self) -> None:
+		self.assertTrue(change_blocks_payroll("", "Acme"))
+		self.assertTrue(change_blocks_payroll(None, "Other"))
+		self.assertTrue(change_blocks_payroll("Acme", "Acme"))
+		self.assertFalse(change_blocks_payroll("Acme", "Other"))
 
 
 class FixtureTests(unittest.TestCase):

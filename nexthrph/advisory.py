@@ -152,6 +152,7 @@ class LinkedCheck:
 	payroll_month: date
 	status: str
 	is_template: bool = False
+	cancelled: bool = False
 
 
 @dataclass(frozen=True)
@@ -159,6 +160,7 @@ class YearTurnCheck:
 	name: str
 	status: str
 	payroll_month: date
+	cancelled: bool = False
 
 
 @dataclass(frozen=True)
@@ -322,6 +324,21 @@ def is_scheduled_open(run_type: str, day: date) -> bool:
 	return False
 
 
+def is_this_repeats_copy(auto_repeat: str | None, repeat_name: str) -> bool:
+	"""The shared scheduled run is the document this Auto Repeat opened.
+
+	A manual catch-up, or one company's own run, has no Auto Repeat link and
+	does not stand in for that shared copy.
+	"""
+	return bool(auto_repeat) and auto_repeat == repeat_name
+
+
+def change_blocks_payroll(check_company: str | None, payroll_company: str) -> bool:
+	"""A Change with no company is unassigned, so every company waits."""
+	assigned = (check_company or "").strip()
+	return not assigned or assigned == payroll_company
+
+
 def pin_target(run_type: str, today: date, *, opened_today: bool) -> date:
 	"""Next Auto Repeat date. After today's run exists, pin the following one."""
 	if opened_today:
@@ -434,7 +451,15 @@ def validate_run(
 		errors.append("Set the payroll month this run clears.")
 	elif run.payroll_month.day != 1:
 		errors.append("Payroll month is stored as the first day of that month.")
-	if run.status != DRAFT and not run.company:
+	has_change = any(
+		row.result == RESULT_CHANGE and row.source in _BY_SOURCE for row in run.sources
+	)
+	if has_change and not run.company:
+		errors.append(
+			"Set the company before recording a Change. "
+			"Until then, every company's payroll waits on this effectivity."
+		)
+	elif run.status != DRAFT and not run.company:
 		errors.append("Set the company before sending the run for review.")
 	if run.status not in OPEN_STATUSES | APPROVED_STATUSES:
 		errors.append(f"Status {run.status} is not a statutory advisory status.")
@@ -568,13 +593,21 @@ def payroll_submit_block(
 ) -> str | None:
 	"""Why this Payroll Entry must wait, or None when it may be submitted.
 
-	The first entry of a month needs the approved Monthly run. December and
-	January also need an approved Year-turn run, with none of those still open.
-	Any payroll whose period contains an effectivity on a run that is not
-	Applied waits for that run.
+	The first entry of a month needs the approved Monthly run. A cancelled
+	run does not clear that wait. December and January also need an approved
+	Year-turn run, with none of those still open; a cancelled Year-turn neither
+	approves nor blocks. Any payroll whose period contains an effectivity on a
+	run that is not Applied waits for that run.
 	"""
 	label = month_label(start_date)
 	first = not any(same_month(start_date, opened) for opened in submitted_starts)
+	if linked is not None and linked.cancelled:
+		if first:
+			return (
+				f"Statutory Advisory Check {linked.name} is cancelled. "
+				f"The first Payroll Entry of {label} needs an approved Monthly run."
+			)
+		linked = None
 	if linked is not None:
 		if linked.is_template:
 			return (
@@ -614,7 +647,11 @@ def payroll_submit_block(
 				f"Statutory Advisory Check, not a {linked.run_type} run."
 			)
 	if _in_year_turn_window(start_date):
-		matching = [row for row in year_turn if same_month(row.payroll_month, start_date)]
+		matching = [
+			row
+			for row in year_turn
+			if same_month(row.payroll_month, start_date) and not row.cancelled
+		]
 		still_open = [row for row in matching if row.status not in APPROVED_STATUSES]
 		approved = [row for row in matching if row.status in APPROVED_STATUSES]
 		if still_open:
