@@ -1,9 +1,8 @@
-"""Tax base net of employee statutory contributions, and December or separation annualization.
+"""Tax base, annual brackets, and the daily, weekly, semi-monthly, and monthly tables.
 
-Brackets are the rows the employer transcribed into PH Withholding Table.
-This module does not ship a BIR peso grid and does not reproduce the daily,
-weekly, semi-monthly, or monthly withholding table. Those frequency tables
-remain a separate centavo-match, and O12 still requires the tax agent's acceptance.
+Brackets and frequency rows are the rows the employer transcribed. This module
+does not ship a BIR peso grid. Slab-plus-true-up does not also apply a frequency
+table. Go-live still runs the tax-agent sign-off control.
 """
 
 from __future__ import annotations
@@ -11,9 +10,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-from nexthrph.money import ZERO, centavo, money, require_non_negative
+from nexthrph.employer_choices import (
+	PRIOR_GROSS,
+	PRIOR_TAXABLE,
+	TaxAgentSignoff,
+	TaxAgentSignoffMissing,
+	require_tax_agent_signoff,
+)
+from nexthrph.money import centavo, money, require_non_negative
 from nexthrph.readings import reading_ids
 from nexthrph.thirteenth import EarningLine
+
+FREQUENCIES = ("Daily", "Weekly", "Semi-monthly", "Monthly")
 
 STATUTORY_EMPLOYEE = frozenset({"SSS_EE", "SSS_MPF_EE", "PHIC_EE", "HDMF_EE"})
 
@@ -114,6 +122,8 @@ def december_annualization(
 	basket_non_taxable: object = 0,
 	earnings_are_taxable_components: bool = True,
 	previous_employer_compensation: object = 0,
+	previous_employer_gross: object = None,
+	prior_employer_amount_basis: str = PRIOR_TAXABLE,
 	previous_employer_tax_withheld: object = 0,
 	tax_withheld_on_submitted_slips: object = 0,
 ) -> Annualization:
@@ -127,7 +137,11 @@ def december_annualization(
 	statutory = require_non_negative(money(employee_statutory), "employee_statutory")
 	de_minimis = require_non_negative(money(de_minimis_within_ceiling), "de_minimis_within_ceiling")
 	basket = require_non_negative(money(basket_non_taxable), "basket_non_taxable")
-	previous = require_non_negative(money(previous_employer_compensation), "previous_employer_compensation")
+	previous = resolve_prior_employer(
+		taxable_line=previous_employer_compensation,
+		gross=previous_employer_gross,
+		basis=prior_employer_amount_basis,
+	)
 	previous_tax = require_non_negative(money(previous_employer_tax_withheld), "previous_employer_tax_withheld")
 	withheld = require_non_negative(money(tax_withheld_on_submitted_slips), "tax_withheld_on_submitted_slips")
 
@@ -140,6 +154,10 @@ def december_annualization(
 	else:
 		annual = taxable - statutory - de_minimis - basket + previous
 		note = "Started from gross compensation and subtracted statutory contributions, de minimis, and the non-taxable basket."
+	if prior_employer_amount_basis == PRIOR_GROSS:
+		note += " Previous-employer pay is the gross amount."
+	else:
+		note += " Previous-employer pay is the 2316 taxable line."
 	if annual < 0:
 		annual = Decimal(0)
 	annual_tax = graduated_tax(annual, brackets)
@@ -152,3 +170,139 @@ def december_annualization(
 		readings=reading_ids("TAX_BASE_NO_DOUBLE_SUBTRACT", "PREVIOUS_EMPLOYER_LINE"),
 		note=note + " The daily, weekly, semi-monthly, and monthly BIR tables are not applied.",
 	)
+
+
+def resolve_prior_employer(*, taxable_line: object, gross: object, basis: str = PRIOR_TAXABLE) -> Decimal:
+	"""Amount of previous-employer pay that enters annualization and 2316 item 22.
+
+	The default basis is the 2316 taxable line. Gross is used only when ``basis``
+	says so. A blank selected field raises. The other field is left unused.
+	"""
+	if basis == PRIOR_TAXABLE:
+		if taxable_line is None:
+			raise ValueError(
+				"The 2316 taxable line is blank, so there is no previous-employer amount to add. "
+				"Fill that line, or set prior_employer_amount_basis to gross compensation and fill the gross field."
+			)
+		return require_non_negative(money(taxable_line), "previous employer taxable compensation")
+	if basis == PRIOR_GROSS:
+		if gross is None:
+			raise ValueError(
+				"Gross previous-employer compensation is blank. "
+				"Fill it before annualizing on the gross basis."
+			)
+		return require_non_negative(money(gross), "previous employer gross compensation")
+	raise ValueError(
+		"prior_employer_amount_basis must be the 2316 taxable line or gross compensation."
+	)
+
+
+def frequency_withholding(compensation: object, rows: list, *, frequency: str) -> Decimal:
+	"""Tax from one pasted frequency-table row: fixed tax plus a percent of the excess.
+
+	``frequency`` is Daily, Weekly, Semi-monthly, or Monthly. An empty row list raises.
+	The percent is in percent points. ``excess_over`` is the amount copied from the
+	BIR row. This does not walk the annual brackets.
+	"""
+	if frequency not in FREQUENCIES:
+		raise ValueError("Frequency must be Daily, Weekly, Semi-monthly, or Monthly.")
+	if not rows:
+		raise ValueError(
+			f"Official table missing: the {frequency} withholding table has no rows. "
+			"Paste it from bir.gov.ph. This function does not ship the grid."
+		)
+	amount = require_non_negative(money(compensation), "compensation")
+	matches = [row for row in rows if _frequency_contains(row, amount)]
+	if len(matches) != 1:
+		raise ValueError(
+			f"{frequency} compensation {amount} matched {len(matches)} rows. "
+			"The transcribed table needs one range per compensation amount."
+		)
+	row = matches[0]
+	fixed = money(_field(row, "fixed_tax"))
+	percent = money(_field(row, "percent_of_excess"))
+	excess_over = money(_field(row, "excess_over"))
+	tax = fixed + percent / Decimal(100) * (amount - excess_over)
+	if tax < 0:
+		raise ValueError(
+			"The pasted frequency row produced a negative tax. "
+			"Check the fixed tax, the percent, and the excess-over amount."
+		)
+	return centavo(tax)
+
+
+def compensation_tax(
+	*,
+	method: str,
+	taxable_income: object,
+	brackets: list | None = None,
+	frequency_rows: list | None = None,
+	frequency: str | None = None,
+) -> Decimal:
+	"""One withholding method. The annual brackets and a frequency table are not stacked."""
+	if method == "Slab plus true-up":
+		if frequency_rows:
+			raise ValueError(
+				"Slab plus true-up does not also apply a frequency withholding table."
+			)
+		return graduated_tax(taxable_income, brackets or [])
+	if method == "Frequency table":
+		if not frequency:
+			raise ValueError("Name the frequency: Daily, Weekly, Semi-monthly, or Monthly.")
+		return frequency_withholding(taxable_income, frequency_rows or [], frequency=frequency)
+	raise ValueError("Withholding method must be Slab plus true-up or Frequency table.")
+
+
+def go_live_withholding(
+	signoff: TaxAgentSignoff,
+	*,
+	method: str,
+	taxable_income: object,
+	brackets: list | None = None,
+	frequency_rows: list | None = None,
+	frequency: str | None = None,
+) -> Decimal:
+	"""Withholding after the tax-agent sign-off control.
+
+	The control checks that a name, a date, and an acceptance were entered for
+	the same method. It does not decide whether that method is lawful.
+	"""
+	require_tax_agent_signoff(signoff)
+	if method != signoff.method:
+		raise TaxAgentSignoffMissing(
+			"The sign-off names a different withholding method than the one being calculated."
+		)
+	return compensation_tax(
+		method=method,
+		taxable_income=taxable_income,
+		brackets=brackets,
+		frequency_rows=frequency_rows,
+		frequency=frequency,
+	)
+
+
+def _field(row: object, name: str) -> object:
+	if isinstance(row, dict):
+		if name not in row or row[name] is None:
+			raise ValueError(
+				f"Official table missing: the frequency row has no {name}. "
+				"Copy that figure from the BIR table."
+			)
+		return row[name]
+	value = getattr(row, name, None)
+	if value is None:
+		raise ValueError(
+			f"Official table missing: the frequency row has no {name}. "
+			"Copy that figure from the BIR table."
+		)
+	return value
+
+
+def _frequency_contains(row: object, compensation: Decimal) -> bool:
+	start = money(_field(row, "compensation_from"))
+	if compensation < start:
+		return False
+	end = row["compensation_to"] if isinstance(row, dict) else getattr(row, "compensation_to", None)
+	if end is None:
+		return True
+	return compensation <= money(end)

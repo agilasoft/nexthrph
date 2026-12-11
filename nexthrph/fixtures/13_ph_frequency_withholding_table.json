@@ -1,0 +1,42 @@
+[
+  {
+    "doctype": "PH Frequency Withholding Table",
+    "name": "BIR daily withholding - transcribe from bir.gov.ph",
+    "table_name": "BIR daily withholding - transcribe from bir.gov.ph",
+    "frequency": "Daily",
+    "source_url": "https://www.bir.gov.ph/",
+    "issuance_ref": "",
+    "notes": "Paste the compensation ranges, fixed tax, and percent of the excess from the BIR table for this payday frequency. No rows are shipped. Do not copy these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table.",
+    "rows": []
+  },
+  {
+    "doctype": "PH Frequency Withholding Table",
+    "name": "BIR weekly withholding - transcribe from bir.gov.ph",
+    "table_name": "BIR weekly withholding - transcribe from bir.gov.ph",
+    "frequency": "Weekly",
+    "source_url": "https://www.bir.gov.ph/",
+    "issuance_ref": "",
+    "notes": "Paste the compensation ranges, fixed tax, and percent of the excess from the BIR table for this payday frequency. No rows are shipped. Do not copy these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table.",
+    "rows": []
+  },
+  {
+    "doctype": "PH Frequency Withholding Table",
+    "name": "BIR semi-monthly withholding - transcribe from bir.gov.ph",
+    "table_name": "BIR semi-monthly withholding - transcribe from bir.gov.ph",
+    "frequency": "Semi-monthly",
+    "source_url": "https://www.bir.gov.ph/",
+    "issuance_ref": "",
+    "notes": "Paste the compensation ranges, fixed tax, and percent of the excess from the BIR table for this payday frequency. No rows are shipped. Do not copy these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table.",
+    "rows": []
+  },
+  {
+    "doctype": "PH Frequency Withholding Table",
+    "name": "BIR monthly withholding - transcribe from bir.gov.ph",
+    "table_name": "BIR monthly withholding - transcribe from bir.gov.ph",
+    "frequency": "Monthly",
+    "source_url": "https://www.bir.gov.ph/",
+    "issuance_ref": "",
+    "notes": "Paste the compensation ranges, fixed tax, and percent of the excess from the BIR table for this payday frequency. No rows are shipped. Do not copy these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table.",
+    "rows": []
+  }
+]

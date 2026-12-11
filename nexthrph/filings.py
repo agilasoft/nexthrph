@@ -1,20 +1,26 @@
-"""Filing extracts. Layouts follow the package's column lists. Numeric tables are the rows the caller passes in.
+"""Filing extracts. Column files follow the package. Positional files follow a versioned layout.
 
 These files are not submitted anywhere. BIR, SSS, PhilHealth, and Pag-IBIG are filed
-on each agency's own site. Due dates are not stored here. The alphalist positional
-.DAT layout and a bank's proprietary format are not invented.
+on each agency's own site. Due dates are not stored here. A positional alphalist
+.DAT is emitted only after the employer pastes the current annex widths. 2316 item
+numbers follow the January 2018 ENCS; print coordinates stay blank until the employer
+fills them. Bank advice is one generic CSV unless the caller supplies that bank's layout.
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import json
+import os
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
+from nexthrph.employer_choices import PRIOR_TAXABLE
 from nexthrph.money import ZERO, centavo, money, require_non_negative
 from nexthrph.readings import reading_ids
+from nexthrph.tax import resolve_prior_employer
 
 
 @dataclass
@@ -54,6 +60,8 @@ class FilingRow:
 	previous_employer_tin: str = ""
 	previous_employer_name: str = ""
 	previous_employer_compensation: object = 0
+	previous_employer_gross: object = 0
+	prior_employer_amount_basis: str = PRIOR_TAXABLE
 	previous_employer_tax_withheld: object = 0
 	substituted_filing: bool = False
 	bank_name: str = ""
@@ -159,7 +167,16 @@ def bir_2316(
 				"tax_withheld": _peso(row.wht),
 				"previous_employer_name": row.previous_employer_name,
 				"previous_employer_tin": row.previous_employer_tin,
-				"previous_employer_compensation": _peso(row.previous_employer_compensation),
+				"previous_employer_taxable_compensation": _peso(row.previous_employer_compensation),
+				"previous_employer_gross_compensation": _peso(row.previous_employer_gross),
+				"prior_employer_amount_basis": row.prior_employer_amount_basis,
+				"previous_employer_amount_used": _peso(
+					resolve_prior_employer(
+						taxable_line=row.previous_employer_compensation,
+						gross=row.previous_employer_gross,
+						basis=row.prior_employer_amount_basis,
+					)
+				),
 				"previous_employer_tax_withheld": _peso(row.previous_employer_tax_withheld),
 				"substituted_filing": "1" if row.substituted_filing else "0",
 				"is_mwe": "1" if row.is_mwe else "0",
@@ -202,7 +219,7 @@ def bir_alphalist(
 		columns = list(detail[0]) if detail else list(_ALPHALIST_COLUMNS)
 		header = [
 			f"# Alphalist schedule {name} for {year}.",
-			"# Positional .DAT layout is not in this file. Map these columns to the current BIR data-entry layout.",
+			"# Column file. A positional .DAT is written by emit_alphalist_dat after the versioned layout widths are pasted from the current BIR annex.",
 		]
 		files[name] = GeneratedFile(
 			title=name,
@@ -405,6 +422,8 @@ _ALPHALIST_COLUMNS = (
 	"is_mwe",
 	"separated_on",
 	"previous_employer_tin",
+	"previous_employer_taxable_compensation",
+	"previous_employer_gross_compensation",
 	"substituted_filing",
 )
 
@@ -425,7 +444,9 @@ def _schedule(row: FilingRow, year: int) -> str:
 		return "exempt_minimum_wage"
 	if row.separated_on is not None and row.separated_on < date(year, 12, 31):
 		return "terminated_before_31_december"
-	if row.previous_employer_tin or money(row.previous_employer_compensation) > 0:
+	gross = row.previous_employer_gross
+	has_gross = gross not in (None, "") and money(gross) > 0
+	if row.previous_employer_tin or money(row.previous_employer_compensation) > 0 or has_gross:
 		return "with_previous_employer"
 	return "as_of_31_december_no_previous_employer"
 
@@ -440,6 +461,8 @@ def _alphalist_row(row: FilingRow) -> dict[str, str]:
 		"is_mwe": "1" if row.is_mwe else "0",
 		"separated_on": _date(row.separated_on),
 		"previous_employer_tin": row.previous_employer_tin,
+		"previous_employer_taxable_compensation": _peso(row.previous_employer_compensation),
+		"previous_employer_gross_compensation": _peso(row.previous_employer_gross),
 		"substituted_filing": "1" if row.substituted_filing else "0",
 	}
 
@@ -495,3 +518,248 @@ def _csv(comments: list[str], columns: list[str], detail: list[dict[str, str]]) 
 def _trailer(trailer: dict[str, str]) -> str:
 	parts = [f"{key}={value}" for key, value in trailer.items()]
 	return "# TOTAL " + " ".join(parts) + "\n"
+
+
+class LayoutIncomplete(ValueError):
+	"""A versioned filing layout still needs the employer's annex or coordinates."""
+
+
+def shipped_layout(filename: str) -> dict:
+	path = os.path.join(os.path.dirname(__file__), "layouts", filename)
+	with open(path, encoding="utf-8") as handle:
+		return json.load(handle)
+
+
+def emit_alphalist_dat(layout: dict, records: list[dict], *, schedule_numbers: dict[str, str]) -> str:
+	"""Fixed-width DAT from a layout whose widths and issuance reference are filled in.
+
+	Revenue Memorandum Circular No. 61-2024 (13 May 2024) tells an extract program
+	to follow the annex of the Alphalist Data Entry and Validation Module then
+	current (Version 7.3). Revenue Memorandum Circular No. 25-2024 published an
+	earlier structure. The annex moves when BIR releases a new module, so the
+	shipped layout has blank widths. This function writes a DAT only after those
+	widths, the issuance reference, and the schedule numbers are pasted.
+	"""
+	problems = []
+	if not layout.get("issuance_ref"):
+		problems.append("issuance_ref")
+	for item in layout.get("fields") or []:
+		if not item.get("width"):
+			problems.append(item.get("name") or "field")
+	if problems:
+		raise LayoutIncomplete(
+			"The alphalist layout is not ready to emit a DAT. Paste issuance_ref and "
+			"every field width from the annex of the Alphalist module you will submit. "
+			"Missing: " + ", ".join(problems)
+		)
+	newline = layout.get("newline", "\r\n")
+	lines = []
+	for record in records:
+		schedule_id = record.get("schedule_id")
+		number = schedule_numbers.get(schedule_id or "")
+		if not number:
+			raise LayoutIncomplete(
+				f"No schedule number is pasted for {schedule_id}. "
+				"The annex assigns the schedule numbers; this package does not."
+			)
+		parts = []
+		for item in layout["fields"]:
+			if item.get("source") == "schedule_num":
+				value = number
+			else:
+				value = record.get(item["source"])
+			parts.append(_fit_layout_field(value, item))
+		lines.append("".join(parts))
+	return newline.join(lines) + newline
+
+
+def alphalist_filename(layout: dict, *, tin: str, branch_code: str, return_period: str) -> str:
+	"""File name from the annex pattern, after the employer confirms that pattern."""
+	if not layout.get("file_name_confirmed"):
+		raise LayoutIncomplete(
+			"The alphalist file-name pattern is not confirmed. "
+			"Set file_name_confirmed after checking Annex B of the module version you will submit."
+		)
+	pattern = layout.get("file_name_pattern") or "{tin9}{branch4}{return_period}1604C.DAT"
+	return pattern.format(tin9=tin, branch4=branch_code, return_period=return_period)
+
+
+def map_form_2316(data: dict, layout: dict | None = None) -> list[dict]:
+	"""Item values for BIR Form 2316. Coordinates are copied from the layout and may be null."""
+	if layout is None:
+		layout = shipped_layout("bir_form_2316.json")
+	compiled = _compile_2316(data)
+	mapped = []
+	for item in layout["items"]:
+		mapped.append(
+			{
+				"item": item["item"],
+				"label": item["label"],
+				"source": item["source"],
+				"value": compiled.get(item["source"]),
+				"page": item.get("page"),
+				"x": item.get("x"),
+				"y": item.get("y"),
+			}
+		)
+	return mapped
+
+
+def require_2316_coordinates(layout: dict | None = None) -> None:
+	"""Refuse to treat the item map as a print overlay while coordinates are blank.
+
+	Revenue Memorandum Circular No. 100-2019 circularizes BIR Form No. 2316
+	January 2018 (ENCS). That circular publishes the form's item numbers, which
+	the versioned layout uses. It does not publish page coordinates. A later ENCS
+	moves the boxes, so page, x, and y ship null for the employer to fill from
+	the PDF they print.
+	"""
+	if layout is None:
+		layout = shipped_layout("bir_form_2316.json")
+	missing = [
+		item["item"]
+		for item in layout["items"]
+		if item.get("page") is None or item.get("x") is None or item.get("y") is None
+	]
+	if missing:
+		raise LayoutIncomplete(
+			"2316 print coordinates are blank. Fill page, x, and y from the ENCS PDF "
+			"you print. Item numbers follow RMC No. 100-2019 (January 2018 ENCS). "
+			"A later ENCS replaces this layout file."
+		)
+
+
+def render_bank_layout(
+	bank_name: str,
+	rows: list[FilingRow],
+	layout: dict | None = None,
+	*,
+	batch_reference: str,
+) -> GeneratedFile:
+	"""A bank's own file, only when the caller passes that bank's layout.
+
+	``bank_advice`` remains the generic CSV. This function does not contain a
+	BDO, BPI, UnionBank, or Metrobank format.
+	"""
+	if layout is None:
+		raise LayoutIncomplete(
+			f"No file layout is shipped for {bank_name}. "
+			"bank_advice writes one generic CSV with bank name, account number, "
+			"account name, net pay, and a reference. Pass the bank's current "
+			"specification as layout before emitting that bank's file."
+		)
+	if layout.get("bank_name") != bank_name:
+		raise ValueError("The layout bank_name does not match the bank being rendered.")
+	columns = list(layout.get("columns") or [])
+	if not columns:
+		raise LayoutIncomplete("The bank layout needs the column names from that bank's specification.")
+	detail = []
+	for row in rows:
+		source = {
+			"employee_name": row.employee_name,
+			"bank_name": row.bank_name,
+			"account_number": row.account_number,
+			"account_name": row.account_name or row.employee_name,
+			"net_pay": _peso(row.net_pay),
+			"amount": _peso(row.net_pay),
+			"reference": row.reference or batch_reference,
+		}
+		detail.append({column: source.get(column, "") for column in columns})
+	header = [f"# {bank_name} file from the caller-supplied layout. Batch {batch_reference}"]
+	return GeneratedFile(
+		title=bank_name,
+		text=_csv(header, columns, detail),
+		rows=detail,
+		trailer={"count": str(len(detail))},
+		tie_out_ok=True,
+		differences=(),
+		readings=(),
+	)
+
+
+_2316_NONTAX = (
+	"nontax_basic",
+	"nontax_holiday_mwe",
+	"nontax_ot_mwe",
+	"nontax_nd_mwe",
+	"nontax_hazard_mwe",
+	"nontax_thirteenth",
+	"nontax_de_minimis",
+	"nontax_statutory",
+	"nontax_other",
+)
+_2316_TAXABLE = (
+	"tax_basic",
+	"tax_representation",
+	"tax_transportation",
+	"tax_cola",
+	"tax_housing",
+	"tax_other_regular_a",
+	"tax_other_regular_b",
+	"tax_commission",
+	"tax_profit_sharing",
+	"tax_fees",
+	"tax_thirteenth",
+	"tax_hazard",
+	"tax_overtime",
+	"tax_other_supplementary_a",
+	"tax_other_supplementary_b",
+)
+
+
+def _compile_2316(data: dict) -> dict:
+	values = dict(data)
+	has_previous = bool(data.get("has_previous_employer"))
+	basis = data.get("prior_employer_amount_basis", PRIOR_TAXABLE)
+	taxable_line = data.get("previous_employer_taxable", data.get("previous_employer_compensation"))
+	gross = data.get("previous_employer_gross")
+	if has_previous:
+		values["previous_taxable_used"] = resolve_prior_employer(
+			taxable_line=taxable_line,
+			gross=gross,
+			basis=basis,
+		)
+	else:
+		values["previous_taxable_used"] = ZERO
+	if all(data.get(key) is not None for key in _2316_NONTAX):
+		values["present_nontaxable_total"] = centavo(sum((money(data[key]) for key in _2316_NONTAX), ZERO))
+	if all(data.get(key) is not None for key in _2316_TAXABLE):
+		values["present_taxable_total"] = centavo(sum((money(data[key]) for key in _2316_TAXABLE), ZERO))
+	nontax_total = values.get("present_nontaxable_total")
+	tax_total = values.get("present_taxable_total")
+	if nontax_total is not None and tax_total is not None:
+		values["present_gross"] = centavo(nontax_total + tax_total)
+		values["present_taxable_compensation"] = tax_total
+		values["gross_taxable_compensation"] = centavo(tax_total + values["previous_taxable_used"])
+	present_withheld = data.get("tax_withheld_present")
+	previous_withheld = data.get("tax_withheld_previous")
+	if not has_previous and previous_withheld is None:
+		previous_withheld = 0
+		values["tax_withheld_previous"] = ZERO
+	if present_withheld is not None and previous_withheld is not None:
+		values["tax_withheld_adjusted"] = centavo(money(present_withheld) + money(previous_withheld))
+	return values
+
+
+def _fit_layout_field(value: object, item: dict) -> str:
+	width = int(item["width"])
+	required = item.get("required", True)
+	if value is None or value == "":
+		if required:
+			raise LayoutIncomplete(f"{item['name']} is required and has no value.")
+		return " " * width
+	kind = item.get("kind", "text")
+	if kind == "money":
+		if item.get("format") != "decimal-2":
+			raise LayoutIncomplete(
+				f"{item['name']} needs format decimal-2, the two-decimal picture, before it can be written."
+			)
+		quantized = money(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+		text = f"{quantized:.2f}"
+		fitted = text.rjust(width)
+	else:
+		text = str(value).replace("\n", " ").replace("\r", " ")
+		fitted = text.ljust(width)
+	if len(fitted) > width:
+		raise ValueError(f"{item['name']} does not fit in width {width}.")
+	return fitted

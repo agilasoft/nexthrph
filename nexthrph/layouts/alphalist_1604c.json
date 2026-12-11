@@ -1,0 +1,29 @@
+{
+  "layout_id": "bir-1604c-alphalist",
+  "layout_version": 1,
+  "form": "1604-C alphalist",
+  "status": "employer-fills-widths",
+  "issuance_ref": "",
+  "module_version": "",
+  "file_name_confirmed": false,
+  "file_name_pattern": "{tin9}{branch4}{return_period}1604C.DAT",
+  "newline": "\r\n",
+  "citation": "Revenue Memorandum Circular No. 61-2024 (13 May 2024) requires an extract program to follow Annexes A and B of the Alphalist Data Entry and Validation Module then current (Version 7.3). Revenue Memorandum Circular No. 25-2024 published an earlier structure. BIR replaces the annex when it releases a new module. This file therefore ships with field sources this app can fill, width 0, and a blank issuance reference. It is not the annex order. Replace the field array with the annex you will submit, set every width and format, and set issuance_ref. emit_alphalist_dat writes a fixed-width DAT only after that paste. Schedule numbers are passed at emit time and are not stored here.",
+  "fields": [
+    {"name": "SCHEDULE_NUM", "source": "schedule_num", "width": 0, "kind": "text", "required": true},
+    {"name": "EMPLOYEE_TIN", "source": "employee_tin", "width": 0, "kind": "text", "required": true},
+    {"name": "EMPLOYEE_BRANCH_CODE", "source": "employee_branch_code", "width": 0, "kind": "text", "required": false},
+    {"name": "LAST_NAME", "source": "last_name", "width": 0, "kind": "text", "required": true},
+    {"name": "FIRST_NAME", "source": "first_name", "width": 0, "kind": "text", "required": true},
+    {"name": "MIDDLE_NAME", "source": "middle_name", "width": 0, "kind": "text", "required": false},
+    {"name": "GROSS_COMPENSATION", "source": "gross_compensation", "width": 0, "kind": "money", "format": "", "required": true},
+    {"name": "TAXABLE_COMPENSATION", "source": "taxable_compensation", "width": 0, "kind": "money", "format": "", "required": true},
+    {"name": "TAX_WITHHELD", "source": "tax_withheld", "width": 0, "kind": "money", "format": "", "required": true},
+    {"name": "PREVIOUS_EMPLOYER_TAXABLE_LINE", "source": "previous_employer_taxable_line", "width": 0, "kind": "money", "format": "", "required": false},
+    {"name": "PREVIOUS_EMPLOYER_GROSS", "source": "previous_employer_gross", "width": 0, "kind": "money", "format": "", "required": false},
+    {"name": "PREVIOUS_EMPLOYER_TAX_WITHHELD", "source": "previous_employer_tax_withheld", "width": 0, "kind": "money", "format": "", "required": false},
+    {"name": "EMPLOYMENT_FROM", "source": "employment_from", "width": 0, "kind": "text", "required": false},
+    {"name": "EMPLOYMENT_TO", "source": "employment_to", "width": 0, "kind": "text", "required": false},
+    {"name": "MINIMUM_WAGE_EARNER", "source": "minimum_wage_earner", "width": 0, "kind": "text", "required": false}
+  ]
+}

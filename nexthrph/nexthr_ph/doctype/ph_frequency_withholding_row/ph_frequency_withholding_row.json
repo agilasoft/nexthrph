@@ -1,0 +1,70 @@
+{
+ "actions": [],
+ "creation": "2026-12-11 00:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "compensation_from",
+  "compensation_to",
+  "fixed_tax",
+  "percent_of_excess",
+  "excess_over"
+ ],
+ "fields": [
+  {
+   "description": "Lower bound of the compensation band, copied from the BIR frequency table.",
+   "fieldname": "compensation_from",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Compensation From",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Blank when the official band has no ceiling.",
+   "fieldname": "compensation_to",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Compensation To",
+   "non_negative": 1
+  },
+  {
+   "description": "The fixed tax on this band, copied from the table. Zero is a real zero. Do not leave it blank.",
+   "fieldname": "fixed_tax",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Fixed Tax",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Percent of the excess, in percent points, copied from the table. Zero means the band is a fixed tax only.",
+   "fieldname": "percent_of_excess",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Percent of Excess",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "The amount the percent applies above, copied from the same BIR row. Enter 0 only when that row says the percent applies over zero.",
+   "fieldname": "excess_over",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Excess Over",
+   "non_negative": 1,
+   "reqd": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-11 00:00:00",
+ "module": "NextHR PH",
+ "name": "PH Frequency Withholding Row",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}

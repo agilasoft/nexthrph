@@ -6,7 +6,7 @@
     "source_url": "https://www.bir.gov.ph/",
     "issuance_ref": "",
     "standard_tax_exemption_amount": 0,
-    "notes": "One row per bracket from NIRC section 24(A) as amended and the latest BIR revised table. The first row is the zero-rate band. Standard Tax Exemption Amount stays 0. No brackets are shipped. Do not add an Indian cess. After the rows are saved, run nexthrph.setup.create_income_tax_slab_from_register.",
+    "notes": "One row per bracket from NIRC section 24(A) as amended and the latest BIR revised table. The first row is the zero-rate band. Standard Tax Exemption Amount stays 0. No brackets are shipped. Do not add an Indian cess. After the rows are saved, run nexthrph.setup.create_income_tax_slab_from_register. Daily, weekly, semi-monthly, and monthly rows belong on PH Frequency Withholding Table, which also ships empty.",
     "brackets": []
   }
 ]

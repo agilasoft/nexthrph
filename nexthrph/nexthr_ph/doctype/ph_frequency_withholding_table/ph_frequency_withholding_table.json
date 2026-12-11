@@ -1,0 +1,134 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "field:table_name",
+ "creation": "2026-12-11 00:00:00",
+ "description": "Register for one BIR compensation withholding table: daily, weekly, semi-monthly, or monthly. Ships with no rows. These rows are not copied onto the Income Tax Slab.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "table_name",
+  "frequency",
+  "effective_from",
+  "issuance_date",
+  "issuance_ref",
+  "column_break_main",
+  "source_url",
+  "notes",
+  "rows_section",
+  "rows"
+ ],
+ "fields": [
+  {
+   "fieldname": "table_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Table Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "frequency",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Frequency",
+   "options": "Daily\nWeekly\nSemi-monthly\nMonthly",
+   "reqd": 1
+  },
+  {
+   "description": "Date the transcribed table takes effect.",
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Effective From"
+  },
+  {
+   "description": "Date printed on the revenue regulation.",
+   "fieldname": "issuance_date",
+   "fieldtype": "Date",
+   "label": "Issuance Date"
+  },
+  {
+   "description": "Revenue regulation or issuance number, written beside the rows.",
+   "fieldname": "issuance_ref",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Issuance Reference"
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "https://www.bir.gov.ph/",
+   "fieldname": "source_url",
+   "fieldtype": "Data",
+   "label": "Source URL"
+  },
+  {
+   "description": "Paste the compensation ranges, the fixed tax, and the percent of the excess from the BIR table for this frequency. No rows are shipped. Do not copy these rows into PH Withholding Table or the Income Tax Slab. Slab-plus-true-up uses the annual brackets. This table is used only when the employer selects frequency-table withholding.",
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "rows_section",
+   "fieldtype": "Section Break",
+   "label": "Rows"
+  },
+  {
+   "fieldname": "rows",
+   "fieldtype": "Table",
+   "label": "Rows",
+   "options": "PH Frequency Withholding Row"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-11 00:00:00",
+ "module": "NextHR PH",
+ "name": "PH Frequency Withholding Table",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

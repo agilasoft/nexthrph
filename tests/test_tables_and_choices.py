@@ -1,0 +1,465 @@
+"""Site-free tests for table-driven statutory amounts, layouts, and employer choices."""
+
+from __future__ import annotations
+
+import unittest
+from datetime import date
+from decimal import Decimal
+
+from nexthrph.contributions import pagibig_premium, philhealth_premium
+from nexthrph.de_minimis import classify_de_minimis, overtime_meal_ceiling, split_de_minimis
+from nexthrph.employer_choices import (
+	PRIOR_GROSS,
+	PRIOR_TAXABLE,
+	SIL_PROPORTIONATE,
+	TAX_METHOD_FREQUENCY,
+	TAX_METHOD_SLAB,
+	ChoiceRequired,
+	TaxAgentSignoff,
+	TaxAgentSignoffMissing,
+	merged_choices,
+	package_defaults,
+	require_payroll_input,
+	require_sil_vehicle,
+	require_tax_agent_signoff,
+)
+from nexthrph.filings import (
+	LayoutIncomplete,
+	emit_alphalist_dat,
+	map_form_2316,
+	render_bank_layout,
+	require_2316_coordinates,
+	shipped_layout,
+)
+from nexthrph.sil import accrued_service_incentive_leave
+from nexthrph.sss_lookup import sss_shares_for_cutoff
+from nexthrph.tax import (
+	Bracket,
+	compensation_tax,
+	december_annualization,
+	frequency_withholding,
+	go_live_withholding,
+	resolve_prior_employer,
+)
+
+_NONTAX = (
+	"nontax_basic",
+	"nontax_holiday_mwe",
+	"nontax_ot_mwe",
+	"nontax_nd_mwe",
+	"nontax_hazard_mwe",
+	"nontax_thirteenth",
+	"nontax_de_minimis",
+	"nontax_statutory",
+	"nontax_other",
+)
+_TAXABLE = (
+	"tax_basic",
+	"tax_representation",
+	"tax_transportation",
+	"tax_cola",
+	"tax_housing",
+	"tax_other_regular_a",
+	"tax_other_regular_b",
+	"tax_commission",
+	"tax_profit_sharing",
+	"tax_fees",
+	"tax_thirteenth",
+	"tax_hazard",
+	"tax_overtime",
+	"tax_other_supplementary_a",
+	"tax_other_supplementary_b",
+)
+
+
+class ContributionTests(unittest.TestCase):
+	def test_philhealth_uses_the_transcribed_bounds_and_ignores_days(self) -> None:
+		low = philhealth_premium(
+			monthly_basic=50,
+			premium_rate=4,
+			income_floor=100,
+			income_ceiling=1000,
+			days_worked=1,
+		)
+		mid = philhealth_premium(
+			monthly_basic=500,
+			premium_rate=4,
+			income_floor=100,
+			income_ceiling=1000,
+			days_worked=1,
+		)
+		high = philhealth_premium(
+			monthly_basic=5000,
+			premium_rate=4,
+			income_floor=100,
+			income_ceiling=1000,
+		)
+		self.assertEqual(low.base, Decimal("100.00"))
+		self.assertEqual(low.premium, Decimal("4.00"))
+		self.assertEqual(low.employee_share, Decimal("2.00"))
+		self.assertEqual(low.employer_share, Decimal("2.00"))
+		self.assertEqual(mid.premium, Decimal("20.00"))
+		self.assertEqual(high.base, Decimal("1000.00"))
+		self.assertEqual(high.premium, Decimal("40.00"))
+		self.assertIn("were not applied", low.note)
+		uneven = philhealth_premium(
+			monthly_basic=500,
+			premium_rate=4,
+			income_floor=100,
+			income_ceiling=1000,
+			equal_sharing=False,
+			employee_share_percent=40,
+		)
+		self.assertEqual(uneven.employee_share, Decimal("8.00"))
+		self.assertEqual(uneven.employer_share, Decimal("12.00"))
+		self.assertEqual(uneven.employee_share + uneven.employer_share, uneven.premium)
+
+	def test_philhealth_blank_rate_is_not_zero_and_the_month_is_booked_once(self) -> None:
+		with self.assertRaises(ValueError) as raised:
+			philhealth_premium(
+				monthly_basic=500,
+				premium_rate=None,
+				income_floor=100,
+				income_ceiling=1000,
+			)
+		self.assertIn("Official table missing", str(raised.exception))
+		with self.assertRaises(ValueError):
+			philhealth_premium(
+				monthly_basic=500,
+				premium_rate=4,
+				income_floor=100,
+				income_ceiling=1000,
+				equal_sharing=False,
+			)
+		premium = philhealth_premium(
+			monthly_basic=500,
+			premium_rate=4,
+			income_floor=100,
+			income_ceiling=1000,
+		)
+		first = premium.on_cutoff(period_start=date(2026, 1, 1), period_end=date(2026, 1, 15))
+		second = premium.on_cutoff(period_start=date(2026, 1, 16), period_end=date(2026, 1, 31))
+		self.assertEqual(first.employee_share, Decimal("0.00"))
+		self.assertEqual(first.employee_share + second.employee_share, premium.employee_share)
+		self.assertEqual(first.employer_share + second.employer_share, premium.employer_share)
+
+	def test_pagibig_band_and_cap_come_from_the_fields(self) -> None:
+		common = dict(
+			employee_rate_low=1,
+			employee_rate_high=2,
+			employer_rate=2,
+			fund_salary_threshold=100,
+			maximum_fund_salary=500,
+		)
+		below = pagibig_premium(fund_salary=80, **common)
+		above = pagibig_premium(fund_salary=200, **common)
+		capped = pagibig_premium(fund_salary=800, **common)
+		self.assertEqual(below.employee_share, Decimal("0.80"))
+		self.assertEqual(below.employer_share, Decimal("1.60"))
+		self.assertEqual(above.base, Decimal("200.00"))
+		self.assertEqual(above.employee_share, Decimal("4.00"))
+		self.assertEqual(above.employer_share, Decimal("4.00"))
+		self.assertEqual(capped.base, Decimal("500.00"))
+		self.assertEqual(capped.employee_share, Decimal("10.00"))
+		self.assertEqual(capped.employer_share, Decimal("10.00"))
+		with self.assertRaises(ValueError) as raised:
+			pagibig_premium(fund_salary=80, employee_rate_low=None, employee_rate_high=2, employer_rate=2, fund_salary_threshold=100, maximum_fund_salary=500)
+		self.assertIn("Official table missing", str(raised.exception))
+
+	def test_half_statutory_split_is_not_calculated(self) -> None:
+		with self.assertRaises(NotImplementedError):
+			sss_shares_for_cutoff(
+				1,
+				[],
+				period_start=date(2026, 1, 1),
+				period_end=date(2026, 1, 15),
+				timing="50/50",
+			)
+
+
+class WithholdingTests(unittest.TestCase):
+	def test_frequency_table_is_one_row_and_is_not_stacked_on_the_slab(self) -> None:
+		rows = [
+			{
+				"compensation_from": 0,
+				"compensation_to": 99,
+				"fixed_tax": 0,
+				"percent_of_excess": 0,
+				"excess_over": 0,
+			},
+			{
+				"compensation_from": 100,
+				"compensation_to": None,
+				"fixed_tax": 0,
+				"percent_of_excess": 10,
+				"excess_over": 100,
+			},
+		]
+		self.assertEqual(frequency_withholding(150, rows, frequency="Semi-monthly"), Decimal("5.00"))
+		flat = [
+			{
+				"compensation_from": 0,
+				"compensation_to": None,
+				"fixed_tax": 7,
+				"percent_of_excess": 0,
+				"excess_over": 0,
+			}
+		]
+		self.assertEqual(frequency_withholding(80, flat, frequency="Daily"), Decimal("7.00"))
+		self.assertEqual(
+			compensation_tax(method=TAX_METHOD_SLAB, taxable_income=80, brackets=[Bracket(0, None, 10)]),
+			Decimal("8.00"),
+		)
+		self.assertEqual(
+			compensation_tax(
+				method=TAX_METHOD_FREQUENCY,
+				taxable_income=80,
+				frequency="Weekly",
+				frequency_rows=flat,
+			),
+			Decimal("7.00"),
+		)
+		with self.assertRaises(ValueError) as stacked:
+			compensation_tax(
+				method=TAX_METHOD_SLAB,
+				taxable_income=80,
+				brackets=[Bracket(0, None, 10)],
+				frequency_rows=flat,
+			)
+		self.assertIn("does not also apply", str(stacked.exception))
+		with self.assertRaises(ValueError) as empty:
+			frequency_withholding(80, [], frequency="Monthly")
+		self.assertIn("Official table missing", str(empty.exception))
+
+	def test_previous_employer_defaults_to_the_taxable_line(self) -> None:
+		brackets = [Bracket(0, None, 10)]
+		taxable_basis = december_annualization(
+			taxable_earnings=0,
+			employee_statutory=0,
+			brackets=brackets,
+			previous_employer_compensation=1000,
+			previous_employer_gross=9000,
+		)
+		gross_basis = december_annualization(
+			taxable_earnings=0,
+			employee_statutory=0,
+			brackets=brackets,
+			previous_employer_compensation=1000,
+			previous_employer_gross=9000,
+			prior_employer_amount_basis=PRIOR_GROSS,
+		)
+		self.assertEqual(taxable_basis.annual_taxable_compensation, Decimal("1000.00"))
+		self.assertEqual(gross_basis.annual_taxable_compensation, Decimal("9000.00"))
+		self.assertIn("2316 taxable line", taxable_basis.note)
+		self.assertEqual(resolve_prior_employer(taxable_line=1000, gross=9000), Decimal("1000"))
+		with self.assertRaises(ValueError):
+			resolve_prior_employer(taxable_line=None, gross=9000, basis=PRIOR_TAXABLE)
+		with self.assertRaises(ValueError):
+			resolve_prior_employer(taxable_line=1000, gross=None, basis=PRIOR_GROSS)
+
+	def test_tax_agent_signoff_is_a_control(self) -> None:
+		unsigned = TaxAgentSignoff(None, None, False, TAX_METHOD_SLAB)
+		with self.assertRaises(TaxAgentSignoffMissing) as raised:
+			require_tax_agent_signoff(unsigned)
+		self.assertIn("outside this check", str(raised.exception))
+		signed = TaxAgentSignoff("A. Cruz", date(2026, 12, 1), True, TAX_METHOD_SLAB)
+		amount = go_live_withholding(
+			signed,
+			method=TAX_METHOD_SLAB,
+			taxable_income=80,
+			brackets=[Bracket(0, None, 10)],
+		)
+		self.assertEqual(amount, Decimal("8.00"))
+		with self.assertRaises(TaxAgentSignoffMissing):
+			go_live_withholding(
+				signed,
+				method=TAX_METHOD_FREQUENCY,
+				taxable_income=80,
+				frequency="Daily",
+				frequency_rows=[
+					{
+						"compensation_from": 0,
+						"compensation_to": None,
+						"fixed_tax": 1,
+						"percent_of_excess": 0,
+						"excess_over": 0,
+					}
+				],
+			)
+
+
+class DeMinimisAndLeaveTests(unittest.TestCase):
+	def test_blank_ceiling_and_basket_are_not_zero(self) -> None:
+		with self.assertRaises(ValueError) as raised:
+			split_de_minimis(amount=10, ceiling=None)
+		self.assertIn("Official table missing", str(raised.exception))
+		within, excess = split_de_minimis(amount=10, ceiling=0)
+		self.assertEqual(within, Decimal("0"))
+		self.assertEqual(excess, Decimal("10"))
+		with self.assertRaises(ValueError):
+			classify_de_minimis(amount=25, ceiling=10, basket=None)
+		split = classify_de_minimis(amount=25, ceiling=10, basket=10)
+		self.assertEqual(split.within_ceiling, Decimal("10.00"))
+		self.assertEqual(split.excess, Decimal("15.00"))
+		self.assertEqual(split.excess_inside_basket, Decimal("10.00"))
+		self.assertEqual(split.taxable, Decimal("5.00"))
+		self.assertEqual(
+			overtime_meal_ceiling(percent_of_regional_minimum=10, daily_minimum_basic=50),
+			Decimal("5.00"),
+		)
+		with self.assertRaises(ValueError):
+			overtime_meal_ceiling(percent_of_regional_minimum=None, daily_minimum_basic=50)
+
+	def test_proportionate_sil_is_an_accrual_option(self) -> None:
+		self.assertEqual(
+			accrued_service_incentive_leave(completed_service_days=364),
+			Decimal("0"),
+		)
+		self.assertEqual(
+			accrued_service_incentive_leave(completed_service_days=365, unused_prior_year_days=5),
+			Decimal("5"),
+		)
+		self.assertEqual(
+			accrued_service_incentive_leave(
+				completed_service_days=400,
+				unused_prior_year_days=2,
+				on_separation=True,
+			),
+			Decimal("7"),
+		)
+		self.assertEqual(
+			accrued_service_incentive_leave(
+				accrual=SIL_PROPORTIONATE,
+				completed_service_days=100,
+				months_in_year=6,
+			),
+			Decimal("0"),
+		)
+		self.assertEqual(
+			accrued_service_incentive_leave(
+				accrual=SIL_PROPORTIONATE,
+				completed_service_days=100,
+				months_in_year=6,
+				on_separation=True,
+			),
+			Decimal("2.5"),
+		)
+		self.assertEqual(
+			accrued_service_incentive_leave(
+				accrual=SIL_PROPORTIONATE,
+				completed_service_days=400,
+				months_in_year=6,
+				unused_prior_year_days=1,
+				on_separation=True,
+			),
+			Decimal("3.5"),
+		)
+		with self.assertRaises(ValueError):
+			accrued_service_incentive_leave(
+				accrual=SIL_PROPORTIONATE,
+				completed_service_days=400,
+				months_in_year=13,
+				on_separation=True,
+			)
+
+
+class LayoutAndChoiceTests(unittest.TestCase):
+	def test_shipped_dat_and_2316_coordinates_wait_for_the_employer(self) -> None:
+		alphalist = shipped_layout("alphalist_1604c.json")
+		form = shipped_layout("bir_form_2316.json")
+		self.assertEqual(alphalist["issuance_ref"], "")
+		self.assertTrue(all(item["width"] == 0 for item in alphalist["fields"]))
+		self.assertIn("61-2024", alphalist["citation"])
+		self.assertEqual(form["issuance_ref"], "RMC No. 100-2019")
+		self.assertTrue(all(item["x"] is None and item["page"] is None for item in form["items"]))
+		with self.assertRaises(LayoutIncomplete):
+			emit_alphalist_dat(alphalist, [], schedule_numbers={})
+		with self.assertRaises(LayoutIncomplete):
+			require_2316_coordinates(form)
+		ready = {
+			"issuance_ref": "TEST-LAYOUT",
+			"newline": "\n",
+			"fields": [
+				{"name": "TIN", "source": "employee_tin", "width": 4, "kind": "text", "required": True},
+				{
+					"name": "TAX",
+					"source": "tax_withheld",
+					"width": 8,
+					"kind": "money",
+					"format": "decimal-2",
+					"required": True,
+				},
+			],
+		}
+		text = emit_alphalist_dat(
+			ready,
+			[
+				{
+					"schedule_id": "as_of_31_december_no_previous_employer",
+					"employee_tin": "1234",
+					"tax_withheld": Decimal("10"),
+				}
+			],
+			schedule_numbers={"as_of_31_december_no_previous_employer": "1"},
+		)
+		self.assertEqual(text, "1234   10.00\n")
+		payload = {key: 0 for key in _NONTAX + _TAXABLE}
+		payload.update(
+			{
+				"has_previous_employer": True,
+				"previous_employer_taxable": 100,
+				"previous_employer_gross": 400,
+				"tax_basic": 80,
+				"tax_withheld_present": 5,
+				"tax_withheld_previous": 1,
+			}
+		)
+		mapped = {item["item"]: item["value"] for item in map_form_2316(payload, form)}
+		self.assertEqual(mapped["22"], Decimal("100"))
+		self.assertEqual(mapped["50"], Decimal("80.00"))
+		self.assertEqual(mapped["23"], Decimal("180.00"))
+		filled = {
+			"items": [
+				{"item": "1", "label": "Year", "source": "calendar_year", "page": 1, "x": 10, "y": 20}
+			]
+		}
+		require_2316_coordinates(filled)
+
+	def test_named_bank_needs_a_caller_supplied_layout(self) -> None:
+		with self.assertRaises(LayoutIncomplete) as raised:
+			render_bank_layout("BDO", [], layout=None, batch_reference="BATCH")
+		self.assertIn("generic CSV", str(raised.exception))
+		self.assertNotIn("H2H", str(raised.exception))
+		rendered = render_bank_layout(
+			"Example Bank",
+			[],
+			layout={"bank_name": "Example Bank", "columns": ["account_number", "amount"]},
+			batch_reference="BATCH",
+		)
+		self.assertEqual(list(rendered.rows), [])
+		self.assertIn("account_number", rendered.text)
+
+	def test_package_defaults_cover_the_open_choices(self) -> None:
+		defaults = package_defaults()
+		self.assertEqual(defaults["sil_accrual"], "Anniversary grant")
+		self.assertEqual(defaults["prior_employer_amount_basis"], PRIOR_TAXABLE)
+		self.assertEqual(defaults["o12_tax_method"], TAX_METHOD_SLAB)
+		self.assertFalse(defaults["sss_compensation_includes_ot"])
+		self.assertFalse(defaults["tax_agent_accepted"])
+		self.assertIsNone(defaults["o6_payroll_input"])
+		self.assertIsNone(defaults["o9_sil_vehicle"])
+		self.assertEqual(defaults["o1_first_pay_day"], 20)
+		self.assertEqual(defaults["o1_second_pay_day"], 5)
+		self.assertTrue(defaults["holiday_pay_covered"])
+		with self.assertRaises(KeyError):
+			merged_choices({"not-a-choice": True})
+		with self.assertRaises(ChoiceRequired):
+			require_payroll_input(None)
+		self.assertEqual(require_payroll_input("Attendance"), "Attendance")
+		with self.assertRaises(ChoiceRequired):
+			require_sil_vehicle("")
+		self.assertEqual(require_sil_vehicle("SIL stands alone"), "SIL stands alone")
+
+
+if __name__ == "__main__":
+	unittest.main()
