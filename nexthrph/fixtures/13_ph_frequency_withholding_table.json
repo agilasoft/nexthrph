@@ -4,9 +4,10 @@
     "name": "BIR daily withholding - transcribe from bir.gov.ph",
     "table_name": "BIR daily withholding - transcribe from bir.gov.ph",
     "frequency": "Daily",
-    "source_url": "https://www.bir.gov.ph/",
-    "issuance_ref": "",
-    "notes": "Paste the compensation ranges, fixed tax, and percent of the excess from the BIR table for this payday frequency. No rows are shipped. Do not copy these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table.",
+    "issuance_date": "2018-01-31",
+    "issuance_ref": "RR No. 11-2018 Annex E",
+    "source_url": "https://bir-cdn.bir.gov.ph/local/pdf/Annex%20E%20RR%2011-2018.pdf",
+    "notes": "RR No. 11-2018 Annex E was read from bir.gov.ph. Column 6 of the daily table prints \"P 6,034.00.30\", which is not a single peso amount. Daily rows are not loaded. Weekly, semi-monthly, and monthly rows from the same annex are loaded. Check a republished Annex E before typing the daily grid.",
     "rows": []
   },
   {
@@ -14,29 +15,182 @@
     "name": "BIR weekly withholding - transcribe from bir.gov.ph",
     "table_name": "BIR weekly withholding - transcribe from bir.gov.ph",
     "frequency": "Weekly",
-    "source_url": "https://www.bir.gov.ph/",
-    "issuance_ref": "",
-    "notes": "Paste the compensation ranges, fixed tax, and percent of the excess from the BIR table for this payday frequency. No rows are shipped. Do not copy these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table.",
-    "rows": []
+    "issuance_date": "2018-01-31",
+    "issuance_ref": "RR No. 11-2018 Annex E",
+    "source_url": "https://bir-cdn.bir.gov.ph/local/pdf/Annex%20E%20RR%2011-2018.pdf",
+    "notes": "RR No. 11-2018 Annex E, revised withholding tax table effective 1 January 2023 and onwards. The zero-rate band includes the printed threshold. The next band starts one centavo later so one compensation amount matches one row. Where the annex ends a band on a whole peso and the next band starts on the next whole peso, the stored ceiling is that peso plus 0.99. These rows are not copied onto the Income Tax Slab.",
+    "rows": [
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 0,
+        "compensation_to": 4808,
+        "fixed_tax": 0,
+        "percent_of_excess": 0,
+        "excess_over": 0
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 4808.01,
+        "compensation_to": 7691.99,
+        "fixed_tax": 0,
+        "percent_of_excess": 15,
+        "excess_over": 4808
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 7692,
+        "compensation_to": 15384.99,
+        "fixed_tax": 432.6,
+        "percent_of_excess": 20,
+        "excess_over": 7692
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 15385,
+        "compensation_to": 38461.99,
+        "fixed_tax": 1971.2,
+        "percent_of_excess": 25,
+        "excess_over": 15385
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 38462,
+        "compensation_to": 153845.99,
+        "fixed_tax": 7740.45,
+        "percent_of_excess": 30,
+        "excess_over": 38462
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 153846,
+        "compensation_to": null,
+        "fixed_tax": 42355.65,
+        "percent_of_excess": 35,
+        "excess_over": 153846
+      }
+    ],
+    "effective_from": "2023-01-01"
   },
   {
     "doctype": "PH Frequency Withholding Table",
     "name": "BIR semi-monthly withholding - transcribe from bir.gov.ph",
     "table_name": "BIR semi-monthly withholding - transcribe from bir.gov.ph",
     "frequency": "Semi-monthly",
-    "source_url": "https://www.bir.gov.ph/",
-    "issuance_ref": "",
-    "notes": "Paste the compensation ranges, fixed tax, and percent of the excess from the BIR table for this payday frequency. No rows are shipped. Do not copy these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table.",
-    "rows": []
+    "issuance_date": "2018-01-31",
+    "issuance_ref": "RR No. 11-2018 Annex E",
+    "source_url": "https://bir-cdn.bir.gov.ph/local/pdf/Annex%20E%20RR%2011-2018.pdf",
+    "notes": "RR No. 11-2018 Annex E, revised withholding tax table effective 1 January 2023 and onwards. The zero-rate band includes the printed threshold. The next band starts one centavo later so one compensation amount matches one row. Where the annex ends a band on a whole peso and the next band starts on the next whole peso, the stored ceiling is that peso plus 0.99. These rows are not copied onto the Income Tax Slab.",
+    "rows": [
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 0,
+        "compensation_to": 10417,
+        "fixed_tax": 0,
+        "percent_of_excess": 0,
+        "excess_over": 0
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 10417.01,
+        "compensation_to": 16666.99,
+        "fixed_tax": 0,
+        "percent_of_excess": 15,
+        "excess_over": 10417
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 16667,
+        "compensation_to": 33332.99,
+        "fixed_tax": 937.5,
+        "percent_of_excess": 20,
+        "excess_over": 16667
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 33333,
+        "compensation_to": 83332.99,
+        "fixed_tax": 4270.7,
+        "percent_of_excess": 25,
+        "excess_over": 33333
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 83333,
+        "compensation_to": 333332.99,
+        "fixed_tax": 16770.7,
+        "percent_of_excess": 30,
+        "excess_over": 83333
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 333333,
+        "compensation_to": null,
+        "fixed_tax": 91770.7,
+        "percent_of_excess": 35,
+        "excess_over": 333333
+      }
+    ],
+    "effective_from": "2023-01-01"
   },
   {
     "doctype": "PH Frequency Withholding Table",
     "name": "BIR monthly withholding - transcribe from bir.gov.ph",
     "table_name": "BIR monthly withholding - transcribe from bir.gov.ph",
     "frequency": "Monthly",
-    "source_url": "https://www.bir.gov.ph/",
-    "issuance_ref": "",
-    "notes": "Paste the compensation ranges, fixed tax, and percent of the excess from the BIR table for this payday frequency. No rows are shipped. Do not copy these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table.",
-    "rows": []
+    "issuance_date": "2018-01-31",
+    "issuance_ref": "RR No. 11-2018 Annex E",
+    "source_url": "https://bir-cdn.bir.gov.ph/local/pdf/Annex%20E%20RR%2011-2018.pdf",
+    "notes": "RR No. 11-2018 Annex E, revised withholding tax table effective 1 January 2023 and onwards. The zero-rate band includes the printed threshold. The next band starts one centavo later so one compensation amount matches one row. Where the annex ends a band on a whole peso and the next band starts on the next whole peso, the stored ceiling is that peso plus 0.99. These rows are not copied onto the Income Tax Slab.",
+    "rows": [
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 0,
+        "compensation_to": 20833,
+        "fixed_tax": 0,
+        "percent_of_excess": 0,
+        "excess_over": 0
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 20833.01,
+        "compensation_to": 33332.99,
+        "fixed_tax": 0,
+        "percent_of_excess": 15,
+        "excess_over": 20833
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 33333,
+        "compensation_to": 66666.99,
+        "fixed_tax": 1875,
+        "percent_of_excess": 20,
+        "excess_over": 33333
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 66667,
+        "compensation_to": 166666.99,
+        "fixed_tax": 8541.8,
+        "percent_of_excess": 25,
+        "excess_over": 66667
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 166667,
+        "compensation_to": 666666.99,
+        "fixed_tax": 33541.8,
+        "percent_of_excess": 30,
+        "excess_over": 166667
+      },
+      {
+        "doctype": "PH Frequency Withholding Row",
+        "compensation_from": 666667,
+        "compensation_to": null,
+        "fixed_tax": 183541.8,
+        "percent_of_excess": 35,
+        "excess_over": 666667
+      }
+    ],
+    "effective_from": "2023-01-01"
   }
 ]

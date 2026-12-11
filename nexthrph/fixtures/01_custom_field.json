@@ -68,7 +68,8 @@
     "fieldname": "sss_circular_ref",
     "fieldtype": "Data",
     "label": "SSS Circular Reference",
-    "description": "Number and date of the SSS schedule copied on build day. Leave blank until then."
+    "description": "SSS Circular No. 2024-006, dated 19 December 2024. The rows are on PH SSS Contribution Schedule, effective January 2025.",
+    "default": "SSS Circular No. 2024-006 (19 December 2024)"
   },
   {
     "doctype": "Custom Field",
@@ -79,7 +80,8 @@
     "fieldname": "philhealth_advisory_ref",
     "fieldtype": "Data",
     "label": "PhilHealth Advisory Reference",
-    "description": "Number and date of the PhilHealth advisory PDF. Leave blank until transcribed."
+    "description": "PhilHealth Advisory No. 2025-0002 states the 5 percent rate, the P10,000 floor, and the P100,000 ceiling for January 2025. Advisory No. 2026-0042, signed 21 July 2026, restates the 5 percent rate and illustrates those endpoints.",
+    "default": "Advisory No. 2025-0002; Advisory No. 2026-0042 (21 July 2026)"
   },
   {
     "doctype": "Custom Field",
@@ -90,7 +92,8 @@
     "fieldname": "hdmf_circular_ref",
     "fieldtype": "Data",
     "label": "Pag-IBIG Circular Reference",
-    "description": "Number and date of the HDMF circular in force. The 2024 handbook cited Circular No. 460; replace that citation if a later circular is the one on pagibigfund.gov.ph."
+    "description": "Pag-IBIG Fund Circular No. 460, dated 15 January 2024. DBM Circular Letter No. 2024-2 (1 February 2024) quotes its rate table and the maximum fund salary of P10,000.",
+    "default": "Circular No. 460 (15 January 2024)"
   },
   {
     "doctype": "Custom Field",
@@ -101,7 +104,8 @@
     "fieldname": "bir_wht_table_ref",
     "fieldtype": "Data",
     "label": "BIR Withholding Table Reference",
-    "description": "Number and date of the BIR table transcribed into PH Withholding Table."
+    "description": "RA No. 10963 section 24(A), schedule effective 1 January 2023, and RR No. 11-2018 Annex E. The daily Annex E rows are not loaded.",
+    "default": "RA No. 10963 sec. 24(A); RR No. 11-2018 Annex E"
   },
   {
     "doctype": "Custom Field",
@@ -136,7 +140,8 @@
     "fieldtype": "Currency",
     "label": "13th Month and Other Benefits Exclusion Basket",
     "non_negative": 1,
-    "description": "T8. Copy the amount in force from bir.gov.ph before the December payroll. Blank means not yet transcribed. Do not type a figure from memory."
+    "description": "NIRC section 32(B)(7)(e) as amended by RA No. 10963: ninety thousand pesos. RMC No. 107-2024 (16 September 2024) restates that ceiling and cites RR No. 11-2018 (31 January 2018). RR No. 29-2025 did not change it.",
+    "default": "90000"
   },
   {
     "doctype": "Custom Field",
@@ -183,7 +188,7 @@
     "fieldname": "phic_section",
     "fieldtype": "Section Break",
     "label": "PhilHealth (T5)",
-    "description": "Copy the rate, floor, and ceiling from the current advisory PDF. Leave them blank until then."
+    "description": "Rate, floor, and ceiling from PhilHealth Advisory No. 2025-0002, restated by Advisory No. 2026-0042 (21 July 2026)."
   },
   {
     "doctype": "Custom Field",
@@ -194,7 +199,8 @@
     "fieldname": "phic_premium_rate",
     "fieldtype": "Percent",
     "label": "PhilHealth Premium Rate",
-    "description": "Blank until transcribed. Do not assume a rate."
+    "description": "5 percent of monthly basic salary. Advisory No. 2025-0002, and Advisory No. 2026-0042 signed 21 July 2026.",
+    "default": "5"
   },
   {
     "doctype": "Custom Field",
@@ -206,7 +212,8 @@
     "fieldtype": "Currency",
     "label": "PhilHealth Income Floor",
     "non_negative": 1,
-    "description": "Blank until transcribed from the advisory."
+    "description": "P10,000. Advisory No. 2025-0002. Advisory No. 2026-0042 illustrates P10,000 at a P500 premium.",
+    "default": "10000"
   },
   {
     "doctype": "Custom Field",
@@ -218,7 +225,8 @@
     "fieldtype": "Currency",
     "label": "PhilHealth Income Ceiling",
     "non_negative": 1,
-    "description": "Blank until transcribed from the advisory."
+    "description": "P100,000. Advisory No. 2025-0002. Advisory No. 2026-0042 illustrates P100,000 at a P5,000 premium.",
+    "default": "100000"
   },
   {
     "doctype": "Custom Field",
@@ -230,7 +238,7 @@
     "fieldtype": "Check",
     "label": "PhilHealth Premium Shared Equally",
     "default": "1",
-    "description": "Package default when the advisory says the premium is shared equally. Clear it if the advisory on file says otherwise. The rate, floor, and ceiling stay blank until transcribed."
+    "description": "Package default remains equal sharing. Advisory No. 2025-0002 and Advisory No. 2026-0042 state the rate, floor, and ceiling and do not restate the sharing sentence. Check PhilHealth Circular No. 2020-0005 (Revision 1) before clearing this."
   },
   {
     "doctype": "Custom Field",
@@ -241,7 +249,7 @@
     "fieldname": "hdmf_section",
     "fieldtype": "Section Break",
     "label": "Pag-IBIG (T6)",
-    "description": "Copy the rate bands, threshold, and maximum fund salary from the HDMF circular in force. Leave them blank until then. The employer share is not deducted from the employee."
+    "description": "Pag-IBIG Fund Circular No. 460 (15 January 2024), as quoted by DBM Circular Letter No. 2024-2 (1 February 2024). The employer share is not deducted from the employee."
   },
   {
     "doctype": "Custom Field",
@@ -251,7 +259,8 @@
     "insert_after": "hdmf_section",
     "fieldname": "hdmf_ee_rate_low",
     "fieldtype": "Percent",
-    "label": "Pag-IBIG Employee Rate at or Below Threshold"
+    "label": "Pag-IBIG Employee Rate at or Below Threshold",
+    "default": "1"
   },
   {
     "doctype": "Custom Field",
@@ -261,7 +270,8 @@
     "insert_after": "hdmf_ee_rate_low",
     "fieldname": "hdmf_ee_rate_high",
     "fieldtype": "Percent",
-    "label": "Pag-IBIG Employee Rate Above Threshold"
+    "label": "Pag-IBIG Employee Rate Above Threshold",
+    "default": "2"
   },
   {
     "doctype": "Custom Field",
@@ -272,7 +282,8 @@
     "fieldname": "hdmf_er_rate",
     "fieldtype": "Percent",
     "label": "Pag-IBIG Employer Rate",
-    "description": "Employer rate. Not recovered from the employee."
+    "description": "Employer rate. Not recovered from the employee.",
+    "default": "2"
   },
   {
     "doctype": "Custom Field",
@@ -283,7 +294,8 @@
     "fieldname": "hdmf_fund_salary_threshold",
     "fieldtype": "Currency",
     "label": "Pag-IBIG Fund Salary Threshold",
-    "non_negative": 1
+    "non_negative": 1,
+    "default": "1500"
   },
   {
     "doctype": "Custom Field",
@@ -294,7 +306,8 @@
     "fieldname": "hdmf_max_fund_salary",
     "fieldtype": "Currency",
     "label": "Pag-IBIG Maximum Fund Salary",
-    "non_negative": 1
+    "non_negative": 1,
+    "default": "10000"
   },
   {
     "doctype": "Custom Field",
@@ -305,7 +318,7 @@
     "fieldname": "dm_section",
     "fieldtype": "Section Break",
     "label": "De Minimis Ceilings (T9)",
-    "description": "Empty until transcribed from RR No. 2-98 section 2.78.1(A), as amended, on bir.gov.ph. Blank is not a zero ceiling. Do not pay a de minimis component until its field is filled and the employer has granted the item."
+    "description": "RR No. 29-2025 (27 October 2025), section 2.78.1(A)(3). A blank ceiling is not zero. Government monetized leave in that regulation has no day or peso ceiling and has no field here."
   },
   {
     "doctype": "Custom Field",
@@ -316,7 +329,8 @@
     "fieldname": "dm_monetized_vl_days",
     "fieldtype": "Float",
     "label": "De Minimis Monetized Vacation Leave (Days)",
-    "non_negative": 1
+    "non_negative": 1,
+    "default": "12"
   },
   {
     "doctype": "Custom Field",
@@ -328,7 +342,8 @@
     "fieldtype": "Currency",
     "label": "De Minimis Medical Cash Allowance to Dependents",
     "non_negative": 1,
-    "description": "Store the monthly or per-semester figure the employer actually pays, copied from the RR."
+    "description": "RR No. 29-2025 states P333.00 per month or P2,000.00 per employee per semester. This default is the monthly ceiling. An employer who pays per semester replaces it with 2000 and applies that once a semester.",
+    "default": "333.00"
   },
   {
     "doctype": "Custom Field",
@@ -339,7 +354,8 @@
     "fieldname": "dm_rice_monthly",
     "fieldtype": "Currency",
     "label": "De Minimis Rice Subsidy",
-    "non_negative": 1
+    "non_negative": 1,
+    "default": "2500"
   },
   {
     "doctype": "Custom Field",
@@ -350,7 +366,8 @@
     "fieldname": "dm_uniform_annual",
     "fieldtype": "Currency",
     "label": "De Minimis Uniform and Clothing Allowance",
-    "non_negative": 1
+    "non_negative": 1,
+    "default": "8000"
   },
   {
     "doctype": "Custom Field",
@@ -361,7 +378,8 @@
     "fieldname": "dm_medical_assistance_annual",
     "fieldtype": "Currency",
     "label": "De Minimis Medical Assistance",
-    "non_negative": 1
+    "non_negative": 1,
+    "default": "12000"
   },
   {
     "doctype": "Custom Field",
@@ -372,7 +390,8 @@
     "fieldname": "dm_laundry_monthly",
     "fieldtype": "Currency",
     "label": "De Minimis Laundry Allowance",
-    "non_negative": 1
+    "non_negative": 1,
+    "default": "400"
   },
   {
     "doctype": "Custom Field",
@@ -384,7 +403,8 @@
     "fieldtype": "Currency",
     "label": "De Minimis Achievement Award",
     "non_negative": 1,
-    "description": "Tangible personal property other than cash or a gift certificate, under a written plan. Cash awards are not this item."
+    "description": "RR No. 29-2025: cash, a gift certificate, or tangible personal property, under a written plan that does not discriminate in favor of highly paid employees. Ceiling P12,000 a year.",
+    "default": "12000"
   },
   {
     "doctype": "Custom Field",
@@ -395,7 +415,8 @@
     "fieldname": "dm_gifts_annual",
     "fieldtype": "Currency",
     "label": "De Minimis Gifts",
-    "non_negative": 1
+    "non_negative": 1,
+    "default": "6000"
   },
   {
     "doctype": "Custom Field",
@@ -406,7 +427,8 @@
     "fieldname": "dm_ot_meal_percent_of_regional_minimum",
     "fieldtype": "Percent",
     "label": "De Minimis OT Meal Percent of Regional Minimum",
-    "description": "The RR expresses this ceiling as a percentage of the regional basic minimum wage. The peso ceiling for a day is this percent times Branch daily_minimum_basic. Both stay blank until the RR and the wage order are copied."
+    "description": "RR No. 29-2025: 30 percent of the basic minimum wage on a per region basis. The peso ceiling for a day is this percent times Branch daily_minimum_basic. The wage amount stays blank until the wage order is copied.",
+    "default": "30"
   },
   {
     "doctype": "Custom Field",
@@ -418,7 +440,8 @@
     "fieldtype": "Currency",
     "label": "De Minimis CBA and Productivity Incentive",
     "non_negative": 1,
-    "description": "Combined ceiling added by RR No. 1-2015. Confirm the ceiling still in force before use."
+    "description": "RR No. 29-2025: CBA and productivity incentive schemes combined, P12,000 per employee per taxable year.",
+    "default": "12000"
   },
   {
     "doctype": "Custom Field",
@@ -429,7 +452,7 @@
     "fieldname": "employer_choices_section",
     "fieldtype": "Section Break",
     "label": "Employer Choices",
-    "description": "O1 to O24. Defaults match the package. A blank select is still open. Peso rates, brackets, and ceilings stay blank until the official table is pasted."
+    "description": "O1 to O24. Defaults match the package. A blank select is still open. Statutory rates and de minimis ceilings on this company are the transcribed defaults."
   },
   {
     "doctype": "Custom Field",
@@ -587,7 +610,8 @@
     "fieldname": "o8_de_minimis_rr_ref",
     "fieldtype": "Data",
     "label": "De Minimis Revenue Regulation",
-    "description": "O8. Write the revenue regulation number beside the ceilings. Blank until the regulation is transcribed."
+    "description": "O8. RR No. 29-2025, dated 27 October 2025, is the regulation transcribed into the de minimis ceilings.",
+    "default": "RR No. 29-2025 (27 October 2025)"
   },
   {
     "doctype": "Custom Field",
@@ -1261,7 +1285,8 @@
     "fieldtype": "Currency",
     "label": "13th Month and Other Benefits Exclusion Basket",
     "non_negative": 1,
-    "description": "Same figure as Company exclusion_basket_amount, copied from bir.gov.ph before December. Blank means not yet transcribed."
+    "description": "Same figure as Company exclusion_basket_amount. NIRC section 32(B)(7)(e) as amended by RA No. 10963, restated by RMC No. 107-2024 (16 September 2024): ninety thousand pesos.",
+    "default": "90000"
   },
   {
     "doctype": "Custom Field",

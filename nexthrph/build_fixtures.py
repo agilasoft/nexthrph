@@ -4,9 +4,10 @@ Run from the repository root:
 
     python -m nexthrph.build_fixtures
 
-The fixtures contain no SSS peso grid, no de minimis peso ceilings, and no
-withholding brackets. Those registers are empty until an implementer transcribes
-the official tables.
+SSS rows, PhilHealth and Pag-IBIG policy fields, BIR brackets, the frequency
+tables other than daily, the exclusion basket, and the de minimis ceilings are
+the figures in nexthrph.official_tables. The daily withholding grid, alphalist
+widths, and 2316 coordinates are not.
 """
 
 from __future__ import annotations
@@ -16,6 +17,12 @@ import os
 from datetime import date, timedelta
 
 from nexthrph.employer_choices import company_choice_field_specs
+from nexthrph.official_tables import (
+	COMPANY_DEFAULTS,
+	frequency_tables,
+	sss_schedule,
+	withholding_table,
+)
 from nexthrph.payroll_amounts import basic_pay_formula
 
 APP_ROOT = os.path.dirname(__file__)
@@ -112,25 +119,25 @@ def custom_fields() -> list[dict]:
 				"fieldname": "sss_circular_ref",
 				"fieldtype": "Data",
 				"label": "SSS Circular Reference",
-				"description": "Number and date of the SSS schedule copied on build day. Leave blank until then.",
+				"description": "SSS Circular No. 2024-006, dated 19 December 2024. The rows are on PH SSS Contribution Schedule, effective January 2025.",
 			},
 			{
 				"fieldname": "philhealth_advisory_ref",
 				"fieldtype": "Data",
 				"label": "PhilHealth Advisory Reference",
-				"description": "Number and date of the PhilHealth advisory PDF. Leave blank until transcribed.",
+				"description": "PhilHealth Advisory No. 2025-0002 states the 5 percent rate, the P10,000 floor, and the P100,000 ceiling for January 2025. Advisory No. 2026-0042, signed 21 July 2026, restates the 5 percent rate and illustrates those endpoints.",
 			},
 			{
 				"fieldname": "hdmf_circular_ref",
 				"fieldtype": "Data",
 				"label": "Pag-IBIG Circular Reference",
-				"description": "Number and date of the HDMF circular in force. The 2024 handbook cited Circular No. 460; replace that citation if a later circular is the one on pagibigfund.gov.ph.",
+				"description": "Pag-IBIG Fund Circular No. 460, dated 15 January 2024. DBM Circular Letter No. 2024-2 (1 February 2024) quotes its rate table and the maximum fund salary of P10,000.",
 			},
 			{
 				"fieldname": "bir_wht_table_ref",
 				"fieldtype": "Data",
 				"label": "BIR Withholding Table Reference",
-				"description": "Number and date of the BIR table transcribed into PH Withholding Table.",
+				"description": "RA No. 10963 section 24(A), schedule effective 1 January 2023, and RR No. 11-2018 Annex E. The daily Annex E rows are not loaded.",
 			},
 			{
 				"fieldname": "ph_factor_section",
@@ -150,7 +157,7 @@ def custom_fields() -> list[dict]:
 				"fieldtype": "Currency",
 				"label": "13th Month and Other Benefits Exclusion Basket",
 				"non_negative": 1,
-				"description": "T8. Copy the amount in force from bir.gov.ph before the December payroll. Blank means not yet transcribed. Do not type a figure from memory.",
+				"description": "NIRC section 32(B)(7)(e) as amended by RA No. 10963: ninety thousand pesos. RMC No. 107-2024 (16 September 2024) restates that ceiling and cites RR No. 11-2018 (31 January 2018). RR No. 29-2025 did not change it.",
 			},
 			{
 				"fieldname": "holiday_pay_covered",
@@ -177,40 +184,40 @@ def custom_fields() -> list[dict]:
 				"fieldname": "phic_section",
 				"fieldtype": "Section Break",
 				"label": "PhilHealth (T5)",
-				"description": "Copy the rate, floor, and ceiling from the current advisory PDF. Leave them blank until then.",
+				"description": "Rate, floor, and ceiling from PhilHealth Advisory No. 2025-0002, restated by Advisory No. 2026-0042 (21 July 2026).",
 			},
 			{
 				"fieldname": "phic_premium_rate",
 				"fieldtype": "Percent",
 				"label": "PhilHealth Premium Rate",
-				"description": "Blank until transcribed. Do not assume a rate.",
+				"description": "5 percent of monthly basic salary. Advisory No. 2025-0002, and Advisory No. 2026-0042 signed 21 July 2026.",
 			},
 			{
 				"fieldname": "phic_income_floor",
 				"fieldtype": "Currency",
 				"label": "PhilHealth Income Floor",
 				"non_negative": 1,
-				"description": "Blank until transcribed from the advisory.",
+				"description": "P10,000. Advisory No. 2025-0002. Advisory No. 2026-0042 illustrates P10,000 at a P500 premium.",
 			},
 			{
 				"fieldname": "phic_income_ceiling",
 				"fieldtype": "Currency",
 				"label": "PhilHealth Income Ceiling",
 				"non_negative": 1,
-				"description": "Blank until transcribed from the advisory.",
+				"description": "P100,000. Advisory No. 2025-0002. Advisory No. 2026-0042 illustrates P100,000 at a P5,000 premium.",
 			},
 			{
 				"fieldname": "phic_equal_sharing",
 				"fieldtype": "Check",
 				"label": "PhilHealth Premium Shared Equally",
 				"default": "1",
-				"description": "Package default when the advisory says the premium is shared equally. Clear it if the advisory on file says otherwise. The rate, floor, and ceiling stay blank until transcribed.",
+				"description": "Package default remains equal sharing. Advisory No. 2025-0002 and Advisory No. 2026-0042 state the rate, floor, and ceiling and do not restate the sharing sentence. Check PhilHealth Circular No. 2020-0005 (Revision 1) before clearing this.",
 			},
 			{
 				"fieldname": "hdmf_section",
 				"fieldtype": "Section Break",
 				"label": "Pag-IBIG (T6)",
-				"description": "Copy the rate bands, threshold, and maximum fund salary from the HDMF circular in force. Leave them blank until then. The employer share is not deducted from the employee.",
+				"description": "Pag-IBIG Fund Circular No. 460 (15 January 2024), as quoted by DBM Circular Letter No. 2024-2 (1 February 2024). The employer share is not deducted from the employee.",
 			},
 			{
 				"fieldname": "hdmf_ee_rate_low",
@@ -244,7 +251,7 @@ def custom_fields() -> list[dict]:
 				"fieldname": "dm_section",
 				"fieldtype": "Section Break",
 				"label": "De Minimis Ceilings (T9)",
-				"description": "Empty until transcribed from RR No. 2-98 section 2.78.1(A), as amended, on bir.gov.ph. Blank is not a zero ceiling. Do not pay a de minimis component until its field is filled and the employer has granted the item.",
+				"description": "RR No. 29-2025 (27 October 2025), section 2.78.1(A)(3). A blank ceiling is not zero. Government monetized leave in that regulation has no day or peso ceiling and has no field here.",
 			},
 			{
 				"fieldname": "dm_monetized_vl_days",
@@ -257,7 +264,7 @@ def custom_fields() -> list[dict]:
 				"fieldtype": "Currency",
 				"label": "De Minimis Medical Cash Allowance to Dependents",
 				"non_negative": 1,
-				"description": "Store the monthly or per-semester figure the employer actually pays, copied from the RR.",
+				"description": "RR No. 29-2025 states P333.00 per month or P2,000.00 per employee per semester. This default is the monthly ceiling. An employer who pays per semester replaces it with 2000 and applies that once a semester.",
 			},
 			{
 				"fieldname": "dm_rice_monthly",
@@ -288,7 +295,7 @@ def custom_fields() -> list[dict]:
 				"fieldtype": "Currency",
 				"label": "De Minimis Achievement Award",
 				"non_negative": 1,
-				"description": "Tangible personal property other than cash or a gift certificate, under a written plan. Cash awards are not this item.",
+				"description": "RR No. 29-2025: cash, a gift certificate, or tangible personal property, under a written plan that does not discriminate in favor of highly paid employees. Ceiling P12,000 a year.",
 			},
 			{
 				"fieldname": "dm_gifts_annual",
@@ -300,14 +307,14 @@ def custom_fields() -> list[dict]:
 				"fieldname": "dm_ot_meal_percent_of_regional_minimum",
 				"fieldtype": "Percent",
 				"label": "De Minimis OT Meal Percent of Regional Minimum",
-				"description": "The RR expresses this ceiling as a percentage of the regional basic minimum wage. The peso ceiling for a day is this percent times Branch daily_minimum_basic. Both stay blank until the RR and the wage order are copied.",
+				"description": "RR No. 29-2025: 30 percent of the basic minimum wage on a per region basis. The peso ceiling for a day is this percent times Branch daily_minimum_basic. The wage amount stays blank until the wage order is copied.",
 			},
 			{
 				"fieldname": "dm_cba_productivity_annual",
 				"fieldtype": "Currency",
 				"label": "De Minimis CBA and Productivity Incentive",
 				"non_negative": 1,
-				"description": "Combined ceiling added by RR No. 1-2015. Confirm the ceiling still in force before use.",
+				"description": "RR No. 29-2025: CBA and productivity incentive schemes combined, P12,000 per employee per taxable year.",
 			},
 		],
 	)
@@ -546,7 +553,7 @@ def custom_fields() -> list[dict]:
 				"fieldtype": "Currency",
 				"label": "13th Month and Other Benefits Exclusion Basket",
 				"non_negative": 1,
-				"description": "Same figure as Company exclusion_basket_amount, copied from bir.gov.ph before December. Blank means not yet transcribed.",
+				"description": "Same figure as Company exclusion_basket_amount. NIRC section 32(B)(7)(e) as amended by RA No. 10963, restated by RMC No. 107-2024 (16 September 2024): ninety thousand pesos.",
 			}
 		],
 	)
@@ -602,7 +609,12 @@ def custom_fields() -> list[dict]:
 			},
 		],
 	)
-	return company + branch + employee + holiday + holiday_list + payroll_period + shift + salary_slip
+	rows = company + branch + employee + holiday + holiday_list + payroll_period + shift + salary_slip
+	for row in rows:
+		default = COMPANY_DEFAULTS.get(row.get("fieldname"))
+		if default is not None:
+			row["default"] = default
+	return rows
 
 
 def _component(
@@ -768,61 +780,61 @@ def salary_components() -> list[dict]:
 			"Monetized Vacation Leave within Ceiling",
 			"VL_DM",
 			"Earning",
-			"Non-taxable only up to Company dm_monetized_vl_days. That field is blank until the RR is transcribed. Excess days are other benefits. No amount is stored.",
+			"Non-taxable only up to Company dm_monetized_vl_days (RR No. 29-2025: 12 days). Excess days are other benefits. No amount is stored on the component.",
 		),
 		_component(
 			"Medical Cash Allowance to Dependents",
 			"MEDDEP_DM",
 			"Earning",
-			"Ceiling is Company dm_medical_dependents_monthly. Blank until transcribed. No amount is stored.",
+			"Ceiling is Company dm_medical_dependents_monthly. RR No. 29-2025 states P333.00 a month or P2,000.00 a semester. The company default is the monthly ceiling. No amount is stored on the component.",
 		),
 		_component(
 			"Rice Subsidy",
 			"RICE_DM",
 			"Earning",
-			"Ceiling is Company dm_rice_monthly. Blank until transcribed. For in-kind rice, check Do Not Include in Total so it is not paid again in cash. No amount is stored.",
+			"Ceiling is Company dm_rice_monthly. RR No. 29-2025: P2,500 or one 50 kg sack not more than P2,500 a month. For in-kind rice, check Do Not Include in Total so it is not paid again in cash. No amount is stored on the component.",
 		),
 		_component(
 			"Uniform and Clothing Allowance",
 			"UNIF_DM",
 			"Earning",
-			"Annual ceiling is Company dm_uniform_annual. Blank until transcribed. No amount is stored.",
+			"Annual ceiling is Company dm_uniform_annual. RR No. 29-2025: P8,000. No amount is stored on the component.",
 		),
 		_component(
 			"Medical Assistance",
 			"MEDASS_DM",
 			"Earning",
-			"Annual ceiling is Company dm_medical_assistance_annual. Blank until transcribed. No amount is stored.",
+			"Annual ceiling is Company dm_medical_assistance_annual. RR No. 29-2025: P12,000. No amount is stored on the component.",
 		),
 		_component(
 			"Laundry Allowance",
 			"LAUND_DM",
 			"Earning",
-			"Monthly ceiling is Company dm_laundry_monthly. Blank until transcribed. No amount is stored.",
+			"Monthly ceiling is Company dm_laundry_monthly. RR No. 29-2025: P400. No amount is stored on the component.",
 		),
 		_component(
 			"Achievement Award",
 			"ACHV_DM",
 			"Earning",
-			"Tangible personal property, not cash. Ceiling is Company dm_achievement_award_annual. Blank until transcribed. No amount is stored.",
+			"RR No. 29-2025 allows cash, a gift certificate, or tangible personal property under a written plan. Ceiling is Company dm_achievement_award_annual. No amount is stored on the component.",
 		),
 		_component(
 			"Gifts",
 			"GIFT_DM",
 			"Earning",
-			"Annual ceiling is Company dm_gifts_annual. Blank until transcribed. No amount is stored.",
+			"Annual ceiling is Company dm_gifts_annual. RR No. 29-2025: P6,000. No amount is stored on the component.",
 		),
 		_component(
 			"Overtime and Night Meal Allowance",
 			"MEAL_DM",
 			"Earning",
-			"Ceiling percent is Company dm_ot_meal_percent_of_regional_minimum, applied to Branch daily_minimum_basic. Both are blank until transcribed. No amount is stored.",
+			"Ceiling percent is Company dm_ot_meal_percent_of_regional_minimum (RR No. 29-2025: 30 percent), applied to Branch daily_minimum_basic. The wage amount stays blank until the wage order is copied. No amount is stored on the component.",
 		),
 		_component(
 			"CBA and Productivity Incentive",
 			"CBA_DM",
 			"Earning",
-			"Combined annual ceiling is Company dm_cba_productivity_annual. Blank until transcribed. No amount is stored.",
+			"Combined annual ceiling is Company dm_cba_productivity_annual. RR No. 29-2025: P12,000. No amount is stored on the component.",
 		),
 	]
 	others = [
@@ -872,7 +884,7 @@ def salary_components() -> list[dict]:
 			"SSS Employee Share",
 			"SSS_EE",
 			"Deduction",
-			"Not a percent of basic. lookup_sss_shares reads PH SSS Contribution Schedule, which ships with no rows. "
+			"Not a percent of basic. lookup_sss_shares reads the Regular SS column of PH SSS Contribution Schedule (SSS Circular No. 2024-006). "
 			+ SECOND_CUTOFF,
 		),
 		_component(
@@ -886,14 +898,14 @@ def salary_components() -> list[dict]:
 			"PhilHealth Employee Share",
 			"PHIC_EE",
 			"Deduction",
-			"Employee half when Company phic_equal_sharing is set, on monthly basic salary bounded by the floor and ceiling. Those Company fields are blank until the advisory is transcribed. Not prorated by payment days. No formula is stored, because a formula cannot read a Company custom field unless custom code puts it on the slip. "
+			"Employee half when Company phic_equal_sharing is set, on monthly basic salary bounded by the floor and ceiling transcribed from PhilHealth Advisory No. 2025-0002 and Advisory No. 2026-0042. Not prorated by payment days. No formula is stored, because a formula cannot read a Company custom field unless custom code puts it on the slip. "
 			+ SECOND_CUTOFF,
 		),
 		_component(
 			"Pag-IBIG Employee Share",
 			"HDMF_EE",
 			"Deduction",
-			"Employee rate from the blank Company Pag-IBIG fields, applied to fund salary and capped at the maximum fund salary. The employer share is not deducted here. No formula is stored until those fields are transcribed. "
+			"Employee rate from the Company Pag-IBIG fields transcribed from Circular No. 460, applied to fund salary and capped at the maximum fund salary. The employer share is not deducted here. No formula is stored on the component. "
 			+ SECOND_CUTOFF,
 		),
 		_component(
@@ -1292,68 +1304,15 @@ def workflows() -> list[dict]:
 
 
 def sss_schedules() -> list[dict]:
-	return [
-		{
-			"doctype": "PH SSS Contribution Schedule",
-			"name": "SSS schedule - transcribe from sss.gov.ph",
-			"schedule_name": "SSS schedule - transcribe from sss.gov.ph",
-			"source_url": "https://www.sss.gov.ph/sss-contribution-table/",
-			"circular_ref": "",
-			"notes": (
-				"Paste the compensation ranges, monthly salary credit, employee share, "
-				"employer share, EC, and any separate MPF columns from the schedule in "
-				"force. No rows are shipped. Do not type a percent of basic."
-			),
-			"rows": [],
-		}
-	]
+	return [sss_schedule()]
 
 
 def withholding_tables() -> list[dict]:
-	return [
-		{
-			"doctype": "PH Withholding Table",
-			"name": "BIR compensation tax - transcribe from bir.gov.ph",
-			"table_name": "BIR compensation tax - transcribe from bir.gov.ph",
-			"source_url": "https://www.bir.gov.ph/",
-			"issuance_ref": "",
-			"standard_tax_exemption_amount": 0,
-			"notes": (
-				"One row per bracket from NIRC section 24(A) as amended and the latest "
-				"BIR revised table. The first row is the zero-rate band. Standard Tax "
-				"Exemption Amount stays 0. No brackets are shipped. Do not add an Indian "
-				"cess. After the rows are saved, run "
-				"nexthrph.setup.create_income_tax_slab_from_register. "
-				"Daily, weekly, semi-monthly, and monthly rows belong on "
-				"PH Frequency Withholding Table, which also ships empty."
-			),
-			"brackets": [],
-		}
-	]
+	return [withholding_table()]
 
 
 def frequency_withholding_tables() -> list[dict]:
-	notes = (
-		"Paste the compensation ranges, fixed tax, and percent of the excess from "
-		"the BIR table for this payday frequency. No rows are shipped. Do not copy "
-		"these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table."
-	)
-	tables = []
-	for frequency in ("Daily", "Weekly", "Semi-monthly", "Monthly"):
-		name = f"BIR {frequency.lower()} withholding - transcribe from bir.gov.ph"
-		tables.append(
-			{
-				"doctype": "PH Frequency Withholding Table",
-				"name": name,
-				"table_name": name,
-				"frequency": frequency,
-				"source_url": "https://www.bir.gov.ph/",
-				"issuance_ref": "",
-				"notes": notes,
-				"rows": [],
-			}
-		)
-	return tables
+	return frequency_tables()
 
 
 def _earning(component: str, abbr: str, payroll_frequency: str) -> dict:

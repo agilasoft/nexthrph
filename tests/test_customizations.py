@@ -759,9 +759,12 @@ class GuardTests(unittest.TestCase):
 	def test_app_source_has_no_official_peso_grid(self) -> None:
 		root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "nexthrph"))
 		banned = ("90000", "90,000", "250000", "400000", "8000000", "2000000")
+		allowed = {"official_tables.py"}
 		for dirpath, _dirs, files in os.walk(root):
+			if os.path.basename(dirpath) == "fixtures":
+				continue
 			for name in files:
-				if not name.endswith((".py", ".json", ".md")):
+				if name in allowed or not name.endswith((".py", ".json", ".md")):
 					continue
 				path = os.path.join(dirpath, name)
 				with open(path, encoding="utf-8") as handle:

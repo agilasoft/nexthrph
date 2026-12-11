@@ -3,10 +3,55 @@
     "doctype": "PH Withholding Table",
     "name": "BIR compensation tax - transcribe from bir.gov.ph",
     "table_name": "BIR compensation tax - transcribe from bir.gov.ph",
-    "source_url": "https://www.bir.gov.ph/",
-    "issuance_ref": "",
+    "effective_from": "2023-01-01",
+    "issuance_date": "2017-12-19",
+    "issuance_ref": "RA No. 10963",
+    "source_url": "https://issuances-library.senate.gov.ph/legislative%2Bissuances/Republic%20Act%20No.%2010963",
     "standard_tax_exemption_amount": 0,
-    "notes": "One row per bracket from NIRC section 24(A) as amended and the latest BIR revised table. The first row is the zero-rate band. Standard Tax Exemption Amount stays 0. No brackets are shipped. Do not add an Indian cess. After the rows are saved, run nexthrph.setup.create_income_tax_slab_from_register. Daily, weekly, semi-monthly, and monthly rows belong on PH Frequency Withholding Table, which also ships empty.",
-    "brackets": []
+    "notes": "NIRC section 24(A)(2)(a) as amended by Republic Act No. 10963, approved 19 December 2017. Tax schedule effective 1 January 2023 and onwards. Marginal percents only. The statute's fixed amounts are the tax at the top of the preceding band. Standard Tax Exemption Amount stays 0. Daily, weekly, semi-monthly, and monthly rows are RR No. 11-2018 Annex E, on PH Frequency Withholding Table.",
+    "brackets": [
+      {
+        "doctype": "PH Withholding Bracket",
+        "from_amount": 0,
+        "to_amount": 250000,
+        "percent_deduction": 0,
+        "notes": "Not over P250,000: 0%."
+      },
+      {
+        "doctype": "PH Withholding Bracket",
+        "from_amount": 250000,
+        "to_amount": 400000,
+        "percent_deduction": 15,
+        "notes": "Over P250,000 but not over P400,000: 15% of the excess over P250,000."
+      },
+      {
+        "doctype": "PH Withholding Bracket",
+        "from_amount": 400000,
+        "to_amount": 800000,
+        "percent_deduction": 20,
+        "notes": "Over P400,000 but not over P800,000: P22,500 plus 20% of the excess over P400,000."
+      },
+      {
+        "doctype": "PH Withholding Bracket",
+        "from_amount": 800000,
+        "to_amount": 2000000,
+        "percent_deduction": 25,
+        "notes": "Over P800,000 but not over P2,000,000: P102,500 plus 25% of the excess over P800,000."
+      },
+      {
+        "doctype": "PH Withholding Bracket",
+        "from_amount": 2000000,
+        "to_amount": 8000000,
+        "percent_deduction": 30,
+        "notes": "Over P2,000,000 but not over P8,000,000: P402,500 plus 30% of the excess over P2,000,000."
+      },
+      {
+        "doctype": "PH Withholding Bracket",
+        "from_amount": 8000000,
+        "to_amount": null,
+        "percent_deduction": 35,
+        "notes": "Over P8,000,000: P2,202,500 plus 35% of the excess over P8,000,000."
+      }
+    ]
   }
 ]

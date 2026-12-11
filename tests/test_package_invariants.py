@@ -68,25 +68,6 @@ FORBIDDEN_HOLIDAY_WORDS = (
 )
 
 BLANK_COMPANY_FIELDS = (
-    "phic_premium_rate",
-    "phic_income_floor",
-    "phic_income_ceiling",
-    "hdmf_ee_rate_low",
-    "hdmf_ee_rate_high",
-    "hdmf_er_rate",
-    "hdmf_fund_salary_threshold",
-    "hdmf_max_fund_salary",
-    "exclusion_basket_amount",
-    "dm_monetized_vl_days",
-    "dm_medical_dependents_monthly",
-    "dm_rice_monthly",
-    "dm_uniform_annual",
-    "dm_medical_assistance_annual",
-    "dm_laundry_monthly",
-    "dm_achievement_award_annual",
-    "dm_gifts_annual",
-    "dm_ot_meal_percent_of_regional_minimum",
-    "dm_cba_productivity_annual",
     "daily_minimum_basic",
     "daily_cola",
     "previous_employer_gross_compensation",
@@ -142,23 +123,26 @@ class PackageInvariants(unittest.TestCase):
         phic = next(row for row in components if row["salary_component_abbr"] == "PHIC_EE")
         self.assertEqual(phic["depends_on_payment_days"], 0)
 
-    def test_statutory_registers_are_empty(self) -> None:
+    def test_statutory_registers_name_an_issuance(self) -> None:
         schedules = _load("11_ph_sss_contribution_schedule.json")
         self.assertEqual(len(schedules), 1)
-        self.assertEqual(schedules[0]["rows"], [])
-        self.assertEqual(schedules[0]["circular_ref"], "")
+        self.assertEqual(schedules[0]["circular_ref"], "SSS Circular No. 2024-006")
+        self.assertEqual(len(schedules[0]["rows"]), 61)
         tables = _load("12_ph_withholding_table.json")
-        self.assertEqual(tables[0]["brackets"], [])
+        self.assertEqual(len(tables[0]["brackets"]), 6)
         self.assertEqual(tables[0]["standard_tax_exemption_amount"], 0)
-        self.assertEqual(tables[0]["issuance_ref"], "")
+        self.assertEqual(tables[0]["issuance_ref"], "RA No. 10963")
         frequency = _load("13_ph_frequency_withholding_table.json")
         self.assertEqual(
             {row["frequency"] for row in frequency},
             {"Daily", "Weekly", "Semi-monthly", "Monthly"},
         )
-        for row in frequency:
-            self.assertEqual(row["rows"], [])
-            self.assertEqual(row["issuance_ref"], "")
+        by_frequency = {row["frequency"]: row for row in frequency}
+        self.assertEqual(by_frequency["Daily"]["rows"], [])
+        self.assertIn("6,034.00.30", by_frequency["Daily"]["notes"])
+        for frequency_name in ("Weekly", "Semi-monthly", "Monthly"):
+            self.assertEqual(len(by_frequency[frequency_name]["rows"]), 6)
+            self.assertEqual(by_frequency[frequency_name]["issuance_ref"], "RR No. 11-2018 Annex E")
 
     def test_policy_amounts_have_no_default(self) -> None:
         rows = _load("01_custom_field.json")
