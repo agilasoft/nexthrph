@@ -326,6 +326,22 @@ class WithholdingTests(unittest.TestCase):
 		)
 		self.assertEqual(taxable_file.rows[0]["previous_employer_amount_used"], "1000.00")
 		self.assertEqual(taxable_file.rows[0]["previous_employer_gross_compensation"], "")
+		no_prior = FilingRow(
+			employee_name="Bea",
+			taxable_compensation=10,
+			prior_employer_amount_basis=PRIOR_GROSS,
+		)
+		no_prior_file = bir_2316([no_prior], employer_tin="999", employer_name="Co", year=2026)
+		self.assertEqual(no_prior_file.rows[0]["previous_employer_amount_used"], "0.00")
+		self.assertEqual(no_prior_file.rows[0]["previous_employer_gross_compensation"], "")
+		tin_only = FilingRow(
+			employee_name="Dan",
+			previous_employer_tin="123456789",
+			prior_employer_amount_basis=PRIOR_GROSS,
+		)
+		with self.assertRaises(ValueError) as tin_blank:
+			bir_2316([no_prior, tin_only], employer_tin="999", employer_name="Co", year=2026)
+		self.assertIn("Gross previous-employer", str(tin_blank.exception))
 
 	def test_tax_agent_signoff_is_a_control(self) -> None:
 		unsigned = TaxAgentSignoff(None, None, False, TAX_METHOD_SLAB)
@@ -513,6 +529,7 @@ class LayoutAndChoiceTests(unittest.TestCase):
 			"Example Bank",
 			[
 				FilingRow(employee_name="No Account", net_pay=500),
+				FilingRow(employee_name="", account_number="8", account_name="", net_pay=5),
 				FilingRow(
 					employee_name="Neg",
 					bank_name="Example Bank",
@@ -522,7 +539,6 @@ class LayoutAndChoiceTests(unittest.TestCase):
 				),
 				FilingRow(
 					employee_name="Ana",
-					bank_name="Example Bank",
 					account_number="001",
 					net_pay=20,
 				),
@@ -532,10 +548,31 @@ class LayoutAndChoiceTests(unittest.TestCase):
 		)
 		self.assertFalse(checked.tie_out_ok)
 		self.assertEqual(len(checked.rows), 1)
+		self.assertEqual(checked.rows[0]["account_number"], "001")
 		self.assertEqual(checked.rows[0]["amount"], "20.00")
-		self.assertTrue(any("bank name" in item for item in checked.blocked))
+		self.assertTrue(any("account number" in item for item in checked.blocked))
+		self.assertTrue(any("account name" in item for item in checked.blocked))
+		self.assertFalse(any("bank name" in item for item in checked.blocked))
 		self.assertTrue(any("negative net pay" in item for item in checked.blocked))
-		self.assertNotIn("9", checked.text.split("account_number", 1)[-1])
+		self.assertNotIn("\n9,", checked.text)
+		named = render_bank_layout(
+			"Example Bank",
+			[
+				FilingRow(employee_name="No Bank", account_number="002", net_pay=15),
+				FilingRow(
+					employee_name="With Bank",
+					bank_name="Example Bank",
+					account_number="003",
+					net_pay=16,
+				),
+			],
+			layout={"bank_name": "Example Bank", "columns": ["bank_name", "account_number", "amount"]},
+			batch_reference="BATCH",
+		)
+		self.assertFalse(named.tie_out_ok)
+		self.assertEqual(len(named.rows), 1)
+		self.assertEqual(named.rows[0]["bank_name"], "Example Bank")
+		self.assertTrue(any("bank name" in item for item in named.blocked))
 		name = alphalist_filename(
 			{"file_name_confirmed": True},
 			tin="123-456-789",

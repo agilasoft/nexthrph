@@ -170,13 +170,7 @@ def bir_2316(
 				"previous_employer_taxable_compensation": _peso(row.previous_employer_compensation),
 				"previous_employer_gross_compensation": _optional_peso(row.previous_employer_gross),
 				"prior_employer_amount_basis": row.prior_employer_amount_basis,
-				"previous_employer_amount_used": _peso(
-					resolve_prior_employer(
-						taxable_line=row.previous_employer_compensation,
-						gross=row.previous_employer_gross,
-						basis=row.prior_employer_amount_basis,
-					)
-				),
+				"previous_employer_amount_used": _peso(_previous_amount_used(row)),
 				"previous_employer_tax_withheld": _peso(row.previous_employer_tax_withheld),
 				"substituted_filing": "1" if row.substituted_filing else "0",
 				"is_mwe": "1" if row.is_mwe else "0",
@@ -431,6 +425,41 @@ def _taxable_from_parts(row: FilingRow) -> Decimal:
 	return require_non_negative(value, "taxable compensation")
 
 
+def _previous_employer_indicated(row: FilingRow) -> bool:
+	"""True when the row names a previous employer or carries previous-employer pay.
+
+	A blank gross is not an indication. An employee with no previous employer
+	leaves that field omitted, and item 22 stays zero.
+	"""
+	if str(row.previous_employer_tin or "").strip():
+		return True
+	if str(row.previous_employer_name or "").strip():
+		return True
+	compensation = row.previous_employer_compensation
+	if compensation not in (None, "") and money(compensation) > 0:
+		return True
+	withheld = row.previous_employer_tax_withheld
+	if withheld not in (None, "") and money(withheld) > 0:
+		return True
+	gross = row.previous_employer_gross
+	return gross not in (None, "") and money(gross) > 0
+
+
+def _previous_amount_used(row: FilingRow) -> Decimal:
+	"""Item 22. Zero when no previous employer is indicated.
+
+	On the gross basis, an indicated previous employer with an omitted gross
+	still raises. An explicit zero is a real zero.
+	"""
+	if not _previous_employer_indicated(row):
+		return ZERO
+	return resolve_prior_employer(
+		taxable_line=row.previous_employer_compensation,
+		gross=row.previous_employer_gross,
+		basis=row.prior_employer_amount_basis,
+	)
+
+
 def _schedule(row: FilingRow, year: int) -> str:
 	if row.is_mwe:
 		return "exempt_minimum_wage"
@@ -674,7 +703,7 @@ def render_bank_layout(
 	detail = []
 	blocked = []
 	for index, row in enumerate(rows, start=1):
-		problem = _blocked_payment(index, row)
+		problem = _blocked_payment(index, row, require_bank_name="bank_name" in columns)
 		if problem:
 			blocked.append(problem)
 			continue
@@ -701,11 +730,16 @@ def render_bank_layout(
 	)
 
 
-def _blocked_payment(index: int, row: FilingRow) -> str | None:
-	"""Same payment checks as the generic bank advice."""
+def _blocked_payment(index: int, row: FilingRow, *, require_bank_name: bool = True) -> str | None:
+	"""Account number, account name, and a non-negative net pay.
+
+	The generic advice always needs the row's bank name. A named bank file
+	needs it only when that layout writes the bank_name column. The destination
+	bank is the argument to ``render_bank_layout``.
+	"""
 	account_name = row.account_name or row.employee_name
 	problems = []
-	if not row.bank_name:
+	if require_bank_name and not row.bank_name:
 		problems.append("bank name")
 	if not row.account_number:
 		problems.append("account number")
