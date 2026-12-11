@@ -15,6 +15,7 @@ import json
 import os
 from datetime import date, timedelta
 
+from nexthrph.employer_choices import company_choice_field_specs
 from nexthrph.payroll_amounts import basic_pay_formula
 
 APP_ROOT = os.path.dirname(__file__)
@@ -170,7 +171,7 @@ def custom_fields() -> list[dict]:
 				"fieldtype": "Check",
 				"label": "SSS Compensation Includes Overtime",
 				"default": "0",
-				"description": "O14. Leave unchecked until the current SSS employer guide is on file. Do not assume overtime enters monthly salary credit.",
+				"description": "O14. Leave unchecked until the current SSS employer guide is on file. The MSC lookup reads this check. Unchecked means the compensation base is basic only.",
 			},
 			{
 				"fieldname": "phic_section",
@@ -310,6 +311,7 @@ def custom_fields() -> list[dict]:
 			},
 		],
 	)
+	company.extend(_chain("Company", "dm_cba_productivity_annual", company_choice_field_specs()))
 	branch = _chain(
 		"Branch",
 		"branch",
@@ -462,15 +464,44 @@ def custom_fields() -> list[dict]:
 			{
 				"fieldname": "previous_employer_compensation",
 				"fieldtype": "Currency",
-				"label": "Previous Employer Compensation",
+				"label": "Previous Employer Taxable Compensation",
 				"non_negative": 1,
-				"description": "From the employee's BIR Form 2316. Blank until that form is on file.",
+				"description": "The taxable compensation line on BIR Form 2316. Annualization and item 22 use this amount while prior_employer_amount_basis is the package default. Blank until that form is on file.",
+			},
+			{
+				"fieldname": "previous_employer_gross_compensation",
+				"fieldtype": "Currency",
+				"label": "Previous Employer Gross Compensation",
+				"non_negative": 1,
+				"description": "Gross compensation from the previous employer. Used for annualization and item 22 only when prior_employer_amount_basis is Gross compensation.",
 			},
 			{
 				"fieldname": "previous_employer_tax_withheld",
 				"fieldtype": "Currency",
 				"label": "Previous Employer Tax Withheld",
 				"non_negative": 1,
+			},
+			{
+				"fieldname": "ph_bank_section",
+				"fieldtype": "Section Break",
+				"label": "Bank Advice",
+			},
+			{
+				"fieldname": "ph_bank_name",
+				"fieldtype": "Data",
+				"label": "Bank Name",
+				"description": "Printed on the generic bank advice. A bank's own file layout is a separate specification.",
+			},
+			{
+				"fieldname": "ph_bank_account_no",
+				"fieldtype": "Data",
+				"label": "Bank Account Number",
+			},
+			{
+				"fieldname": "ph_bank_account_name",
+				"fieldtype": "Data",
+				"label": "Bank Account Name",
+				"description": "Must match the payee on the generic bank advice.",
 			},
 		],
 	)
@@ -1292,11 +1323,37 @@ def withholding_tables() -> list[dict]:
 				"BIR revised table. The first row is the zero-rate band. Standard Tax "
 				"Exemption Amount stays 0. No brackets are shipped. Do not add an Indian "
 				"cess. After the rows are saved, run "
-				"nexthrph.setup.create_income_tax_slab_from_register."
+				"nexthrph.setup.create_income_tax_slab_from_register. "
+				"Daily, weekly, semi-monthly, and monthly rows belong on "
+				"PH Frequency Withholding Table, which also ships empty."
 			),
 			"brackets": [],
 		}
 	]
+
+
+def frequency_withholding_tables() -> list[dict]:
+	notes = (
+		"Paste the compensation ranges, fixed tax, and percent of the excess from "
+		"the BIR table for this payday frequency. No rows are shipped. Do not copy "
+		"these rows into the Income Tax Slab. Slab-plus-true-up uses PH Withholding Table."
+	)
+	tables = []
+	for frequency in ("Daily", "Weekly", "Semi-monthly", "Monthly"):
+		name = f"BIR {frequency.lower()} withholding - transcribe from bir.gov.ph"
+		tables.append(
+			{
+				"doctype": "PH Frequency Withholding Table",
+				"name": name,
+				"table_name": name,
+				"frequency": frequency,
+				"source_url": "https://www.bir.gov.ph/",
+				"issuance_ref": "",
+				"notes": notes,
+				"rows": [],
+			}
+		)
+	return tables
 
 
 def _earning(component: str, abbr: str, payroll_frequency: str) -> dict:
@@ -1371,6 +1428,7 @@ FIXTURE_BUILDERS = [
 	("10_workflow.json", workflows),
 	("11_ph_sss_contribution_schedule.json", sss_schedules),
 	("12_ph_withholding_table.json", withholding_tables),
+	("13_ph_frequency_withholding_table.json", frequency_withholding_tables),
 ]
 
 

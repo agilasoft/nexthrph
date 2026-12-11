@@ -144,10 +144,11 @@ READINGS: tuple[Reading, ...] = (
 	Reading(
 		id="PREVIOUS_EMPLOYER_LINE",
 		implemented=(
-			"previous_employer_compensation is the taxable compensation line from BIR Form 2316, "
-			"and previous_employer_tax_withheld is the tax withheld on that form."
+			"The default annualization figure is the 2316 taxable compensation line "
+			"on previous_employer_compensation. Gross compensation is stored on its own "
+			"field and is used only when prior_employer_amount_basis is Gross compensation."
 		),
-		other="Store gross compensation from the same form in that field.",
+		other="Treat the taxable-line field as gross compensation from the same form.",
 	),
 	Reading(
 		id="LOAN_YIELD_ORDER",
@@ -195,6 +196,14 @@ READINGS: tuple[Reading, ...] = (
 			"A worked double regular holiday's extra is two daily rates. An unworked one adds one daily rate on top of the single holiday."
 		),
 		other="Split the double regular holiday between PREM_RH and HOL_DBL.",
+	),
+	Reading(
+		id="SIL_ANNIVERSARY_GRANT",
+		implemented=(
+			"Service incentive leave accrues as a five-day grant after 365 days of service. "
+			"Proportionate accrual, months in the year divided by 12 times five, runs only when sil_accrual is Proportionate."
+		),
+		other="Accrue the five days in monthly installments from the first day of service.",
 	),
 )
 

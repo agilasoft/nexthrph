@@ -11,6 +11,7 @@ from datetime import date
 import calendar
 from decimal import Decimal
 
+from nexthrph.employer_choices import STATUTORY_SECOND_CUTOFF, assert_statutory_timing
 from nexthrph.money import ZERO, money, require_non_negative
 from nexthrph.readings import reading_ids
 from nexthrph.thirteenth import EarningLine
@@ -155,13 +156,16 @@ def sss_shares_for_cutoff(
 	period_end: date,
 	include_overtime: bool = False,
 	final_pay: bool = False,
+	timing: str = STATUTORY_SECOND_CUTOFF,
 ) -> SSSShares:
 	"""Full monthly shares on the second cutoff, on a monthly slip, or on final pay.
 
 	Nothing is booked on the first cutoff of a continuing employee. A separation
 	slip that ends before the 16th is the last slip of the month, so ``final_pay``
 	books the full month there instead of waiting for a cutoff that will not run.
+	A 50/50 split is refused rather than halved.
 	"""
+	assert_statutory_timing(timing)
 	shares = lookup_sss_shares(compensation, rows, include_overtime=include_overtime)
 	cutoff = classify_cutoff(period_start, period_end)
 	if cutoff == "first" and not final_pay:

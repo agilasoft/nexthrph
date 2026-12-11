@@ -11,6 +11,7 @@ from datetime import date
 
 from nexthrph import gaps
 from nexthrph.build_fixtures import write_all
+from nexthrph.employer_choices import CHOICES, OPEN_ITEMS, frappe_default
 from nexthrph.company_scope import (
 	income_tax_slab_name,
 	payroll_period_name,
@@ -88,6 +89,7 @@ BLANK_COMPANY_FIELDS = (
     "dm_cba_productivity_annual",
     "daily_minimum_basic",
     "daily_cola",
+    "previous_employer_gross_compensation",
 )
 
 
@@ -149,6 +151,14 @@ class PackageInvariants(unittest.TestCase):
         self.assertEqual(tables[0]["brackets"], [])
         self.assertEqual(tables[0]["standard_tax_exemption_amount"], 0)
         self.assertEqual(tables[0]["issuance_ref"], "")
+        frequency = _load("13_ph_frequency_withholding_table.json")
+        self.assertEqual(
+            {row["frequency"] for row in frequency},
+            {"Daily", "Weekly", "Semi-monthly", "Monthly"},
+        )
+        for row in frequency:
+            self.assertEqual(row["rows"], [])
+            self.assertEqual(row["issuance_ref"], "")
 
     def test_policy_amounts_have_no_default(self) -> None:
         rows = _load("01_custom_field.json")
@@ -163,6 +173,24 @@ class PackageInvariants(unittest.TestCase):
         self.assertEqual(fields["sss_compensation_includes_ot"]["default"], "0")
         self.assertEqual(fields["is_mwe"]["default"], "0")
         self.assertEqual(fields["list_complete"]["default"], "0")
+        self.assertEqual(fields["sil_accrual"]["default"], "Anniversary grant")
+        self.assertEqual(fields["prior_employer_amount_basis"]["default"], "2316 taxable line")
+        self.assertEqual(fields["tax_agent_accepted"]["default"], "0")
+
+    def test_open_choices_match_the_package_defaults(self) -> None:
+        rows = _load("01_custom_field.json")
+        fields = {row["fieldname"]: row for row in rows}
+        self.assertEqual(set(OPEN_ITEMS), {f"O{index}" for index in range(1, 25)})
+        for item_id, names in OPEN_ITEMS.items():
+            for name in names:
+                self.assertIn(name, fields, item_id)
+        for choice in CHOICES:
+            row = fields[choice.fieldname]
+            encoded = frappe_default(choice)
+            if encoded is None:
+                self.assertNotIn("default", row, choice.fieldname)
+            else:
+                self.assertEqual(row.get("default"), encoded, choice.fieldname)
 
     def test_holiday_lists_are_fixed_dates_only(self) -> None:
         lists = _load("06_holiday_list.json")

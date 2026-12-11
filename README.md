@@ -1,6 +1,6 @@
 # NextHR Philippines
 
-Configuration package for **Frappe HR / HRMS** payroll in the Philippines. It loads master data and draft salary structures, and it calculates the statutory extras the package named as custom code: the DOLE premium matrix, separation and retirement pay, 13th-month pay, an SSS row lookup, the tax-base adjustment, December annualization, the negative-net cap, and the filing files. It does not ship SSS, PhilHealth, Pag-IBIG, or BIR peso grids, and it is not installed on a live site by this repository.
+Configuration package for **Frappe HR / HRMS** payroll in the Philippines. It loads master data and draft salary structures, and it calculates the statutory extras the package named as custom code: the DOLE premium matrix, separation and retirement pay, 13th-month pay, an SSS row lookup, PhilHealth and Pag-IBIG premiums from the company fields, BIR annual brackets and the daily, weekly, semi-monthly, and monthly withholding tables, the tax-base adjustment, December annualization, the negative-net cap, and the filing files. It does not ship SSS, PhilHealth, Pag-IBIG, or BIR peso grids, and it is not installed on a live site by this repository.
 
 The design it follows is the Philippine HR and payroll configuration package and the council decisions dated 10 December 2026. Where the employer has not chosen, this app uses that package's stated default. Rates, ceilings, and brackets are records an implementer fills from the official table named on the record. This app does not ship those numbers.
 
@@ -15,7 +15,7 @@ bench --site your-site install-app nexthrph
 bench --site your-site migrate
 ```
 
-`migrate` imports fixtures from `nexthrph/fixtures` in filename order: custom fields, employment types, salary components, leave types, the ordinary shift, fixed-date holiday lists, notifications, an inactive payroll workflow, and the empty SSS and withholding registers.
+`migrate` imports fixtures from `nexthrph/fixtures` in filename order: custom fields, employment types, salary components, leave types, the ordinary shift, fixed-date holiday lists, notifications, an inactive payroll workflow, the empty SSS schedule, the empty annual withholding register, and four empty frequency withholding registers.
 
 Then set the company up and create the drafts that need a Company link:
 
@@ -33,14 +33,14 @@ Do not run `bench export-fixtures` for this app. The fixture list is not hooked 
 
 ```bash
 python3 -m nexthrph.build_fixtures
-python3 -m unittest tests.test_package_invariants tests.test_customizations
+python3 -m unittest tests.test_package_invariants tests.test_customizations tests.test_tables_and_choices
 ```
 
 The unit tests do not need a site. They fail if a peso grid or a tax bracket is added to the fixtures, or if a salary component grows a formula.
 
 ## What was configured
 
-**Custom fields.** Company holds employer numbers, circular references, `eemr_factor` (default 365), the exclusion-basket amount (blank), PhilHealth and Pag-IBIG policy fields (blank), and de minimis ceilings (blank). Branch holds wage-order fields (blank). Employee holds labor-standards class, pay basis, MWE flag (unchecked), 13th-month rank, probation and casual dates, separation ground, TIN and agency numbers, and previous-employer fields. Holiday has `holiday_class`. Holiday List has a proclamation reference and a "proclamation loaded" check that ships unchecked. Payroll Period has its own blank exclusion-basket field. Shift Type has an unpaid-meal note. Salary Slip holds the adjusted tax base, the statutory amount subtracted from it, a deduction-shortfall note, and a zero-net note. Those four are filled when a slip is validated.
+**Custom fields.** Company holds employer numbers, circular references, `eemr_factor` (default 365), the exclusion-basket amount (blank), PhilHealth and Pag-IBIG policy fields (blank), de minimis ceilings (blank), and the employer choices O1–O24 with the package defaults. O6 (attendance or leave) and O9 (SIL or vacation leave) ship blank. The tax-agent name and sign-off date ship blank, and the acceptance check ships off. Branch holds wage-order fields (blank). Employee holds labor-standards class, pay basis, MWE flag (unchecked), 13th-month rank, probation and casual dates, separation ground, TIN and agency numbers, previous-employer taxable compensation, previous-employer gross compensation, and bank-advice fields. Holiday has `holiday_class`. Holiday List has a proclamation reference and a "proclamation loaded" check that ships unchecked. Payroll Period has its own blank exclusion-basket field. Shift Type has an unpaid-meal note. Salary Slip holds the adjusted tax base, the statutory amount subtracted from it, a deduction-shortfall note, and a zero-net note. Those four are filled when a slip is validated.
 
 **Employment types.** Regular, Probationary, Project, Seasonal, Casual, Fixed-term.
 
@@ -74,6 +74,7 @@ No daily-paid structure. No COLA, allowance, de minimis, premium, 13th-month, or
 - Company PhilHealth and Pag-IBIG fields — rate, floor, ceiling, sharing, and fund-salary fields. Sharing defaults to equal. Every peso and percent field is blank.
 - Company de minimis fields — one field per item named in the package. All blank.
 - `PH Withholding Table` — from, to, and marginal percent, matching Frappe's tax slab. Standard tax exemption is 0 and read-only. No brackets.
+- `PH Frequency Withholding Table` — one empty register each for Daily, Weekly, Semi-monthly, and Monthly. Columns are compensation range, fixed tax, percent of the excess, and the excess-over amount. These rows are not copied onto the Income Tax Slab.
 
 After you transcribe the BIR table onto that register:
 
@@ -99,16 +100,16 @@ These are the package defaults, not a signed go-live.
 | Attendance versus leave | Not chosen. Auto attendance is off. |
 | Allowances | Only basic and withholding are on the structures. The taxable-allowance component is disabled. |
 | De minimis ceilings | Fields exist and are empty. |
-| SIL versus vacation leave | Both types exist. Neither is allocated. |
+| SIL versus vacation leave | Both types exist. Neither is allocated until O9 is chosen. Accrual defaults to the anniversary grant of five days after 365 days. Proportionate accrual is the other setting. |
 | Policy leave days | No leave policy and no balances. |
 | 13th month | Rank-and-file only, single December release, not a monthly formula. COLA is not in the base. |
-| Tax method | Slab plus a later true-up. No slab until the BIR table is transcribed. |
+| Tax method | Slab plus a later true-up. No slab until the BIR table is transcribed. Go-live withholding also needs the tax agent's name, date, and acceptance check. That check records a sign-off. |
 | PhilHealth on a partial month | Not prorated by payment days. The component does not depend on payment days. |
-| SSS compensation | The overtime-inclusion check is off. |
+| SSS compensation | The overtime-inclusion check is off, so the MSC base is basic only. 13th-month pay stays out. |
 | MWE | Nobody is flagged. The MWE structure exists for people HR later lists against the wage order. |
 | Loan shortfall | Statutory tax and contributions stay. OTHER_DED, then the company loan, then Pag-IBIG loan, then SSS loan are cut until net pay is zero or above. A zero net pay needs a written reason. |
 | Final-pay hold | No clearance hold is configured. |
-| Bank file | A generic advice file with bank name, account number, account name, net pay, and a reference. Not a BDO, BPI, UnionBank, or Metrobank layout. |
+| Bank file | A generic CSV with bank name, account number, account name, net pay, and a reference. `render_bank_layout` emits another bank's file only when that bank's layout is passed in. |
 | ERPNext posting | Off. Components have no accounts. |
 | Maternity differential | No deduction. Paid maternity leave continues basic. |
 | Retirement | `retirement_pay` is the RA 7641 minimum: daily basic rate × 22.5 × credited years. COLA is outside the rate. No Gratuity Rule. |
@@ -116,9 +117,11 @@ These are the package defaults, not a signed go-live.
 | Small-establishment exclusions | Holiday pay and night differential default to covered. |
 | Statutory timing | Second bimonthly cutoff carries the full month. Not split 50/50. |
 
-## Still an employer choice before go-live
+## Employer choices
 
-The package's open items O1–O24 remain open. Blocking ones are cutoff and pay dates, who is monthly-paid, regions and branches, attendance versus leave, the allowance list, de minimis ceilings transcribed from the current revenue regulations, whether SIL or vacation leave is the vehicle, 13th-month choices before the first December, the tax agent's written acceptance of slab-plus-true-up, PhilHealth on a partial month, what enters SSS compensation, who is a minimum-wage earner, final-pay deductions, whether journals are required on day one, small-establishment exclusions, and the custom-code sequence for tax base and filing extracts.
+O1–O24 are Company fields. Where the package states a default, that default is on the field. O6 and the SIL-versus-vacation-leave half of O9 have no default; `require_payroll_input` and `require_sil_vehicle` refuse to proceed while they are blank. Previous-employer pay is stored as the 2316 taxable line and as gross compensation. Annualization and 2316 item 22 use the taxable line until `prior_employer_amount_basis` is changed. Service incentive leave defaults to the anniversary grant. Set `sil_accrual` to Proportionate to accrue months in the year divided by 12, times five, and to add unused prior-year leave on separation.
+
+`require_tax_agent_signoff` is the O12 control. Go-live withholding calls it and then calculates. A completed sign-off records that a name, a date, and an acceptance were entered. Lawfulness of the method is outside that check.
 
 ## Calculators
 
@@ -131,22 +134,35 @@ The package's open items O1–O24 remain open. Blocking ones are cutoff and pay 
 | RA 7641, 22.5 days | `nexthrph.separation.retirement_pay` |
 | 13th month across slips, and the basket row | `nexthrph.thirteenth.thirteenth_month_pay` |
 | SSS row lookup | `nexthrph.sss_lookup.lookup_sss_shares` |
+| PhilHealth premium from the company fields | `nexthrph.contributions.philhealth_premium` |
+| Pag-IBIG premium from the company fields | `nexthrph.contributions.pagibig_premium` |
 | Tax base | `nexthrph.tax.adjust_tax_base` |
+| Annual brackets, or one frequency table | `nexthrph.tax.compensation_tax` |
 | December and separation annualization | `nexthrph.tax.december_annualization` |
+| Go-live withholding after the tax-agent control | `nexthrph.tax.go_live_withholding` |
+| De minimis ceiling and basket split | `nexthrph.de_minimis.classify_de_minimis` |
+| Service incentive leave accrual | `nexthrph.sil.accrued_service_incentive_leave` |
 | Negative net | `nexthrph.net_pay.cap_negative_net_pay` |
-| 1601-C support, 2316 fields, alphalist columns, SSS list, PhilHealth list, Pag-IBIG list, DOLE 13th-month list, generic bank advice | `nexthrph.filings` |
+| 1601-C support, 2316 field list, alphalist columns, SSS list, PhilHealth list, Pag-IBIG list, DOLE 13th-month list, generic bank advice | `nexthrph.filings` |
+| Positional alphalist DAT, after the annex widths are pasted | `nexthrph.filings.emit_alphalist_dat` |
+| 2316 item values; coordinates when the layout has them | `nexthrph.filings.map_form_2316` |
 
 Where the package states two lawful readings, `nexthrph.readings` records the one these functions follow.
 
-## Still needs an official table or an employer choice
+## Still needs an official table pasted in
 
-- SSS, PhilHealth, Pag-IBIG, and BIR peso rows. The registers and the company fields ship empty. PhilHealth and Pag-IBIG premiums are not calculated from a rate, because no rate is stored.
-- The BIR daily, weekly, semi-monthly, and monthly withholding tables. Annualization uses the annual brackets the employer transcribes. O12, the tax agent's written acceptance, is still open.
-- The positional alphalist `.DAT` and the current 2316 ENCS coordinates. The files here are the package's columns, not those byte layouts.
-- A bank's own upload layout (O18).
-- Proportionate SIL on separation. The cash value is still a Leave Encashment the officer computes.
-- De minimis ceilings. Fields stay blank, and a component can still be saved above a ceiling that has not been transcribed.
-- Whether overtime enters SSS compensation (O14). The default base is basic only.
+The calculators read these records and raise while they are blank. Nothing below is shipped as a peso grid.
+
+- SSS contribution rows on `PH SSS Contribution Schedule`, from the schedule on sss.gov.ph.
+- PhilHealth premium rate, income floor, and income ceiling on the Company, from the current advisory PDF.
+- Pag-IBIG employee rate bands, employer rate, fund-salary threshold, and maximum fund salary, from the HDMF circular in force.
+- Annual BIR brackets on `PH Withholding Table`.
+- Daily, weekly, semi-monthly, and monthly BIR withholding rows on `PH Frequency Withholding Table`.
+- The 13th-month and other-benefits exclusion basket, from bir.gov.ph.
+- De minimis ceilings, and the revenue-regulation number beside them. A blank ceiling is not treated as zero. The desk still does not block a component saved above a ceiling; the split function is what payroll uses once the ceiling is transcribed.
+- Alphalist DAT widths, formats, issuance reference, file-name confirmation, and schedule numbers. Revenue Memorandum Circular No. 61-2024 (13 May 2024) requires the annex of Alphalist module Version 7.3, and Revenue Memorandum Circular No. 25-2024 published an earlier structure. The annex changes with the module, so `nexthrph/layouts/alphalist_1604c.json` ships with width 0. `emit_alphalist_dat` writes a fixed-width file after that paste.
+- 2316 print coordinates. Revenue Memorandum Circular No. 100-2019 circularizes BIR Form No. 2316 January 2018 (ENCS) and is the source of the item numbers in `nexthrph/layouts/bir_form_2316.json`. That circular does not publish coordinates, and a later ENCS moves the boxes, so page, x, and y are null until the employer fills them from the PDF they print.
+- A bank's own column layout, passed to `render_bank_layout`. The generic CSV does not stand in for that file.
 
 ## Not in this pass
 
