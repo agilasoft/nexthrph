@@ -1,8 +1,8 @@
 """Employer choices O1–O24, stored as Company fields and readable without a site.
 
 Defaults are the package defaults. A blank select is a choice the package leaves
-open. Peso rates and ceilings are not defaults here; those fields stay blank
-until an official table is pasted.
+open. The de minimis regulation reference is the revenue regulation transcribed
+into the ceiling fields. The peso ceilings themselves are Company fields.
 """
 
 from __future__ import annotations
@@ -155,8 +155,8 @@ CHOICES: tuple[Choice, ...] = (
 		"o8_de_minimis_rr_ref",
 		"Data",
 		"De Minimis Revenue Regulation",
-		None,
-		"O8. Write the revenue regulation number beside the ceilings. Blank until the regulation is transcribed.",
+		"RR No. 29-2025 (27 October 2025)",
+		"O8. RR No. 29-2025, dated 27 October 2025, is the regulation transcribed into the de minimis ceilings.",
 	),
 	Choice(
 		"o9_sil_vehicle",
@@ -394,7 +394,7 @@ def company_choice_field_specs() -> list[dict]:
 			"label": "Employer Choices",
 			"description": (
 				"O1 to O24. Defaults match the package. A blank select is still open. "
-				"Peso rates, brackets, and ceilings stay blank until the official table is pasted."
+				"Statutory rates and de minimis ceilings on this company are the transcribed defaults."
 			),
 		}
 	]

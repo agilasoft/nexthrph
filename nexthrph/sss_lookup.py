@@ -203,6 +203,7 @@ def _contains(row: SSSRow, compensation: Decimal) -> bool:
 	start = money(row.compensation_from)
 	if compensation < start:
 		return False
-	if row.compensation_to is None:
+	# A blank Currency ceiling is stored as 0. That 0 is the open top row, not a band that ends at zero.
+	if row.compensation_to is None or money(row.compensation_to) == 0:
 		return True
 	return compensation <= money(row.compensation_to)

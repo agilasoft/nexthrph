@@ -105,7 +105,7 @@ def graduated_tax(income: object, brackets: list[Bracket]) -> Decimal:
 		start = money(row.from_amount)
 		if amount <= start:
 			continue
-		end = amount if row.to_amount is None else money(row.to_amount)
+		end = amount if _open_ceiling(row.to_amount) else money(row.to_amount)
 		slice_amount = min(amount, end) - start
 		if slice_amount <= 0:
 			continue
@@ -281,6 +281,11 @@ def go_live_withholding(
 	)
 
 
+def _open_ceiling(value: object) -> bool:
+	"""A blank ceiling, including a Currency field stored as 0, has no upper bound."""
+	return value is None or value == "" or money(value) == 0
+
+
 def _field(row: object, name: str) -> object:
 	if isinstance(row, dict):
 		if name not in row or row[name] is None:
@@ -307,6 +312,6 @@ def _frequency_contains(row: object, compensation: Decimal) -> bool:
 	else:
 		end = getattr(row, "compensation_to", None)
 	# A blank Currency field is stored as 0. That 0 is an open ceiling, not a band that ends at zero.
-	if end is None or end == "" or money(end) == 0:
+	if _open_ceiling(end):
 		return True
 	return compensation <= money(end)
