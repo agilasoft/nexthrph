@@ -1,0 +1,88 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 00:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "source",
+  "url",
+  "tables",
+  "previous_issuance",
+  "issuance_seen",
+  "result",
+  "effectivity",
+  "attachment",
+  "objects_updated"
+ ],
+ "fields": [
+  {
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Source",
+   "reqd": 1
+  },
+  {
+   "description": "The official page, or the employer portal when the source has no single page. The officer opens it. Nothing is fetched.",
+   "fieldname": "url",
+   "fieldtype": "Small Text",
+   "label": "URL"
+  },
+  {
+   "fieldname": "tables",
+   "fieldtype": "Data",
+   "label": "Tables"
+  },
+  {
+   "description": "Copied from the last Approved run. Stop and correct it before opening a new page when it does not match.",
+   "fieldname": "previous_issuance",
+   "fieldtype": "Small Text",
+   "label": "Previous Issuance"
+  },
+  {
+   "description": "Issuance number and date posted now, including when it is the same issuance already on file.",
+   "fieldname": "issuance_seen",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Issuance Seen"
+  },
+  {
+   "default": "Not opened",
+   "fieldname": "result",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Result",
+   "options": "Not opened\nNo change\nChange",
+   "reqd": 1
+  },
+  {
+   "description": "Date printed on the issuance. Leave empty on No change. Do not type a date the document does not state.",
+   "fieldname": "effectivity",
+   "fieldtype": "Date",
+   "label": "Effectivity"
+  },
+  {
+   "description": "PDF of the issuance, or a screenshot of the portal notice. Required for No change and Change.",
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "Attachment"
+  },
+  {
+   "description": "Company or Branch reference, schedule, component, or new Income Tax Slab updated from this issuance. A submitted slab that already has slips is not amended.",
+   "fieldname": "objects_updated",
+   "fieldtype": "Small Text",
+   "label": "Objects Updated"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-12 00:00:00",
+ "module": "NextHR PH",
+ "name": "Statutory Advisory Source",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}

@@ -1,1 +1,1 @@
-# DocTypes for maintainable Philippine statutory registers.
+# DocTypes for maintainable Philippine statutory registers and the advisory check.

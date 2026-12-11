@@ -22,5 +22,35 @@
     "name": "PH Cancelled",
     "workflow_state_name": "PH Cancelled",
     "style": "Danger"
+  },
+  {
+    "doctype": "Workflow State",
+    "name": "Draft",
+    "workflow_state_name": "Draft",
+    "style": "Warning"
+  },
+  {
+    "doctype": "Workflow State",
+    "name": "In review",
+    "workflow_state_name": "In review",
+    "style": "Primary"
+  },
+  {
+    "doctype": "Workflow State",
+    "name": "No change",
+    "workflow_state_name": "No change",
+    "style": "Success"
+  },
+  {
+    "doctype": "Workflow State",
+    "name": "Change pending",
+    "workflow_state_name": "Change pending",
+    "style": "Warning"
+  },
+  {
+    "doctype": "Workflow State",
+    "name": "Applied",
+    "workflow_state_name": "Applied",
+    "style": "Success"
   }
 ]
