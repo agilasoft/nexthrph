@@ -38,15 +38,17 @@ class PremiumShares:
 	) -> "PremiumShares":
 		"""Full monthly shares on the second cutoff, a monthly slip, or final pay.
 
-		The first cutoff of a continuing employee books nothing. The rates still
-		have to be present: a blank policy raises before this returns zeros.
+		The first cutoff of a continuing employee books nothing: premium and both
+		shares are zero, so adding the two cutoffs counts the month once. The
+		rates still have to be present: a blank policy raises before this returns
+		zeros.
 		"""
 		assert_statutory_timing(timing)
 		cutoff = classify_cutoff(period_start, period_end)
 		if cutoff == "first" and not final_pay:
 			return PremiumShares(
 				base=self.base,
-				premium=self.premium,
+				premium=ZERO,
 				employee_share=ZERO,
 				employer_share=ZERO,
 				note=(
@@ -118,6 +120,8 @@ def philhealth_premium(
 				"employee share of the premium was not transcribed."
 			)
 		share = require_non_negative(money(employee_share_percent), "employee share percent")
+		if share > 100:
+			raise ValueError("employee share percent cannot exceed 100.")
 		employee = centavo(premium * share / Decimal(100))
 	employer = centavo(premium - employee)
 	note = (

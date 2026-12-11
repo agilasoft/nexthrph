@@ -22,7 +22,7 @@
    "reqd": 1
   },
   {
-   "description": "Blank when the official band has no ceiling.",
+   "description": "Leave blank when the official band has no ceiling. A blank Currency value is stored as 0, and withholding reads 0 as no ceiling.",
    "fieldname": "compensation_to",
    "fieldtype": "Currency",
    "in_list_view": 1,

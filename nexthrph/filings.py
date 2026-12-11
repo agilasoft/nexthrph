@@ -60,7 +60,7 @@ class FilingRow:
 	previous_employer_tin: str = ""
 	previous_employer_name: str = ""
 	previous_employer_compensation: object = 0
-	previous_employer_gross: object = 0
+	previous_employer_gross: object = None
 	prior_employer_amount_basis: str = PRIOR_TAXABLE
 	previous_employer_tax_withheld: object = 0
 	substituted_filing: bool = False
@@ -168,7 +168,7 @@ def bir_2316(
 				"previous_employer_name": row.previous_employer_name,
 				"previous_employer_tin": row.previous_employer_tin,
 				"previous_employer_taxable_compensation": _peso(row.previous_employer_compensation),
-				"previous_employer_gross_compensation": _peso(row.previous_employer_gross),
+				"previous_employer_gross_compensation": _optional_peso(row.previous_employer_gross),
 				"prior_employer_amount_basis": row.prior_employer_amount_basis,
 				"previous_employer_amount_used": _peso(
 					resolve_prior_employer(
@@ -362,17 +362,9 @@ def bank_advice(rows: list[FilingRow], *, batch_reference: str) -> GeneratedFile
 		account_name = row.account_name or row.employee_name
 		reference = row.reference or batch_reference
 		amount = money(row.net_pay)
-		problems = []
-		if not row.bank_name:
-			problems.append("bank name")
-		if not row.account_number:
-			problems.append("account number")
-		if not account_name:
-			problems.append("account name")
-		if amount < 0:
-			problems.append("negative net pay")
-		if problems:
-			blocked.append(f"Row {index} {row.employee_name}: missing or unusable {', '.join(problems)}.")
+		problem = _blocked_payment(index, row)
+		if problem:
+			blocked.append(problem)
 			continue
 		detail.append(
 			{
@@ -462,7 +454,7 @@ def _alphalist_row(row: FilingRow) -> dict[str, str]:
 		"separated_on": _date(row.separated_on),
 		"previous_employer_tin": row.previous_employer_tin,
 		"previous_employer_taxable_compensation": _peso(row.previous_employer_compensation),
-		"previous_employer_gross_compensation": _peso(row.previous_employer_gross),
+		"previous_employer_gross_compensation": _optional_peso(row.previous_employer_gross),
 		"substituted_filing": "1" if row.substituted_filing else "0",
 	}
 
@@ -498,6 +490,13 @@ def _looks_numeric(value: str) -> bool:
 
 def _peso(value: object) -> str:
 	return format(centavo(money(value)), "f")
+
+
+def _optional_peso(value: object) -> str:
+	"""Blank stays blank. An omitted previous-employer gross is not an explicit zero."""
+	if value is None or value == "":
+		return ""
+	return _peso(value)
 
 
 def _date(value: date | None) -> str:
@@ -574,14 +573,33 @@ def emit_alphalist_dat(layout: dict, records: list[dict], *, schedule_numbers: d
 
 
 def alphalist_filename(layout: dict, *, tin: str, branch_code: str, return_period: str) -> str:
-	"""File name from the annex pattern, after the employer confirms that pattern."""
+	"""File name from the annex pattern, after the employer confirms that pattern.
+
+	``{tin9}`` and ``{branch4}`` are the nine-digit TIN and the four-digit branch
+	code. Punctuation is removed and a short value is padded with leading zeros.
+	"""
 	if not layout.get("file_name_confirmed"):
 		raise LayoutIncomplete(
 			"The alphalist file-name pattern is not confirmed. "
 			"Set file_name_confirmed after checking Annex B of the module version you will submit."
 		)
 	pattern = layout.get("file_name_pattern") or "{tin9}{branch4}{return_period}1604C.DAT"
-	return pattern.format(tin9=tin, branch4=branch_code, return_period=return_period)
+	return pattern.format(
+		tin9=_fixed_width_digits(tin, 9, "TIN"),
+		branch4=_fixed_width_digits(branch_code, 4, "branch code"),
+		return_period=return_period,
+	)
+
+
+def _fixed_width_digits(value: str, width: int, label: str) -> str:
+	digits = "".join(character for character in str(value) if character.isdigit())
+	if not digits:
+		raise ValueError(f"{label} needs digits. Punctuation is removed before the file name is built.")
+	if len(digits) > width:
+		raise ValueError(
+			f"{label} has {len(digits)} digits after punctuation is removed. The file name keeps {width}."
+		)
+	return digits.zfill(width)
 
 
 def map_form_2316(data: dict, layout: dict | None = None) -> list[dict]:
@@ -654,7 +672,12 @@ def render_bank_layout(
 	if not columns:
 		raise LayoutIncomplete("The bank layout needs the column names from that bank's specification.")
 	detail = []
-	for row in rows:
+	blocked = []
+	for index, row in enumerate(rows, start=1):
+		problem = _blocked_payment(index, row)
+		if problem:
+			blocked.append(problem)
+			continue
 		source = {
 			"employee_name": row.employee_name,
 			"bank_name": row.bank_name,
@@ -671,10 +694,28 @@ def render_bank_layout(
 		text=_csv(header, columns, detail),
 		rows=detail,
 		trailer={"count": str(len(detail))},
-		tie_out_ok=True,
-		differences=(),
+		tie_out_ok=not blocked,
+		differences=tuple(blocked),
 		readings=(),
+		blocked=tuple(blocked),
 	)
+
+
+def _blocked_payment(index: int, row: FilingRow) -> str | None:
+	"""Same payment checks as the generic bank advice."""
+	account_name = row.account_name or row.employee_name
+	problems = []
+	if not row.bank_name:
+		problems.append("bank name")
+	if not row.account_number:
+		problems.append("account number")
+	if not account_name:
+		problems.append("account name")
+	if money(row.net_pay) < 0:
+		problems.append("negative net pay")
+	if not problems:
+		return None
+	return f"Row {index} {row.employee_name}: missing or unusable {', '.join(problems)}."
 
 
 _2316_NONTAX = (

@@ -302,7 +302,11 @@ def _frequency_contains(row: object, compensation: Decimal) -> bool:
 	start = money(_field(row, "compensation_from"))
 	if compensation < start:
 		return False
-	end = row["compensation_to"] if isinstance(row, dict) else getattr(row, "compensation_to", None)
-	if end is None:
+	if isinstance(row, dict):
+		end = row.get("compensation_to")
+	else:
+		end = getattr(row, "compensation_to", None)
+	# A blank Currency field is stored as 0. That 0 is an open ceiling, not a band that ends at zero.
+	if end is None or end == "" or money(end) == 0:
 		return True
 	return compensation <= money(end)

@@ -9,6 +9,7 @@ from decimal import Decimal
 from nexthrph.contributions import pagibig_premium, philhealth_premium
 from nexthrph.de_minimis import classify_de_minimis, overtime_meal_ceiling, split_de_minimis
 from nexthrph.employer_choices import (
+	LOAN_SHORTFALL_ORDER,
 	PRIOR_GROSS,
 	PRIOR_TAXABLE,
 	SIL_PROPORTIONATE,
@@ -24,7 +25,10 @@ from nexthrph.employer_choices import (
 	require_tax_agent_signoff,
 )
 from nexthrph.filings import (
+	FilingRow,
 	LayoutIncomplete,
+	alphalist_filename,
+	bir_2316,
 	emit_alphalist_dat,
 	map_form_2316,
 	render_bank_layout,
@@ -113,6 +117,26 @@ class ContributionTests(unittest.TestCase):
 		self.assertEqual(uneven.employee_share, Decimal("8.00"))
 		self.assertEqual(uneven.employer_share, Decimal("12.00"))
 		self.assertEqual(uneven.employee_share + uneven.employer_share, uneven.premium)
+		with self.assertRaises(ValueError) as over:
+			philhealth_premium(
+				monthly_basic=500,
+				premium_rate=4,
+				income_floor=100,
+				income_ceiling=1000,
+				equal_sharing=False,
+				employee_share_percent=101,
+			)
+		self.assertIn("cannot exceed 100", str(over.exception))
+		whole = philhealth_premium(
+			monthly_basic=500,
+			premium_rate=4,
+			income_floor=100,
+			income_ceiling=1000,
+			equal_sharing=False,
+			employee_share_percent=100,
+		)
+		self.assertEqual(whole.employer_share, Decimal("0.00"))
+		self.assertEqual(whole.employee_share, whole.premium)
 
 	def test_philhealth_blank_rate_is_not_zero_and_the_month_is_booked_once(self) -> None:
 		with self.assertRaises(ValueError) as raised:
@@ -140,6 +164,9 @@ class ContributionTests(unittest.TestCase):
 		first = premium.on_cutoff(period_start=date(2026, 1, 1), period_end=date(2026, 1, 15))
 		second = premium.on_cutoff(period_start=date(2026, 1, 16), period_end=date(2026, 1, 31))
 		self.assertEqual(first.employee_share, Decimal("0.00"))
+		self.assertEqual(first.employer_share, Decimal("0.00"))
+		self.assertEqual(first.premium, Decimal("0.00"))
+		self.assertEqual(first.premium + second.premium, premium.premium)
 		self.assertEqual(first.employee_share + second.employee_share, premium.employee_share)
 		self.assertEqual(first.employer_share + second.employer_share, premium.employer_share)
 
@@ -196,6 +223,16 @@ class WithholdingTests(unittest.TestCase):
 			},
 		]
 		self.assertEqual(frequency_withholding(150, rows, frequency="Semi-monthly"), Decimal("5.00"))
+		reloaded = [
+			{
+				"compensation_from": 100,
+				"compensation_to": 0,
+				"fixed_tax": 0,
+				"percent_of_excess": 10,
+				"excess_over": 100,
+			}
+		]
+		self.assertEqual(frequency_withholding(150, reloaded, frequency="Monthly"), Decimal("5.00"))
 		flat = [
 			{
 				"compensation_from": 0,
@@ -256,6 +293,39 @@ class WithholdingTests(unittest.TestCase):
 			resolve_prior_employer(taxable_line=None, gross=9000, basis=PRIOR_TAXABLE)
 		with self.assertRaises(ValueError):
 			resolve_prior_employer(taxable_line=1000, gross=None, basis=PRIOR_GROSS)
+		omitted = FilingRow(
+			employee_name="Ana",
+			taxable_compensation=10,
+			previous_employer_compensation=1000,
+			prior_employer_amount_basis=PRIOR_GROSS,
+		)
+		self.assertIsNone(omitted.previous_employer_gross)
+		with self.assertRaises(ValueError) as blank_gross:
+			bir_2316([omitted], employer_tin="999", employer_name="Co", year=2026)
+		self.assertIn("Gross previous-employer", str(blank_gross.exception))
+		explicit_zero = FilingRow(
+			employee_name="Ana",
+			taxable_compensation=10,
+			previous_employer_compensation=1000,
+			previous_employer_gross=0,
+			prior_employer_amount_basis=PRIOR_GROSS,
+		)
+		zero_file = bir_2316([explicit_zero], employer_tin="999", employer_name="Co", year=2026)
+		self.assertEqual(zero_file.rows[0]["previous_employer_amount_used"], "0.00")
+		taxable_file = bir_2316(
+			[
+				FilingRow(
+					employee_name="Ana",
+					taxable_compensation=10,
+					previous_employer_compensation=1000,
+				)
+			],
+			employer_tin="999",
+			employer_name="Co",
+			year=2026,
+		)
+		self.assertEqual(taxable_file.rows[0]["previous_employer_amount_used"], "1000.00")
+		self.assertEqual(taxable_file.rows[0]["previous_employer_gross_compensation"], "")
 
 	def test_tax_agent_signoff_is_a_control(self) -> None:
 		unsigned = TaxAgentSignoff(None, None, False, TAX_METHOD_SLAB)
@@ -437,7 +507,49 @@ class LayoutAndChoiceTests(unittest.TestCase):
 			batch_reference="BATCH",
 		)
 		self.assertEqual(list(rendered.rows), [])
+		self.assertTrue(rendered.tie_out_ok)
 		self.assertIn("account_number", rendered.text)
+		checked = render_bank_layout(
+			"Example Bank",
+			[
+				FilingRow(employee_name="No Account", net_pay=500),
+				FilingRow(
+					employee_name="Neg",
+					bank_name="Example Bank",
+					account_number="9",
+					account_name="Neg",
+					net_pay=-1,
+				),
+				FilingRow(
+					employee_name="Ana",
+					bank_name="Example Bank",
+					account_number="001",
+					net_pay=20,
+				),
+			],
+			layout={"bank_name": "Example Bank", "columns": ["account_number", "amount"]},
+			batch_reference="BATCH",
+		)
+		self.assertFalse(checked.tie_out_ok)
+		self.assertEqual(len(checked.rows), 1)
+		self.assertEqual(checked.rows[0]["amount"], "20.00")
+		self.assertTrue(any("bank name" in item for item in checked.blocked))
+		self.assertTrue(any("negative net pay" in item for item in checked.blocked))
+		self.assertNotIn("9", checked.text.split("account_number", 1)[-1])
+		name = alphalist_filename(
+			{"file_name_confirmed": True},
+			tin="123-456-789",
+			branch_code="1",
+			return_period="122024",
+		)
+		self.assertEqual(name, "12345678900011220241604C.DAT")
+		with self.assertRaises(ValueError):
+			alphalist_filename(
+				{"file_name_confirmed": True},
+				tin="123-456-789-0000",
+				branch_code="0000",
+				return_period="122024",
+			)
 
 	def test_package_defaults_cover_the_open_choices(self) -> None:
 		defaults = package_defaults()
@@ -448,6 +560,16 @@ class LayoutAndChoiceTests(unittest.TestCase):
 		self.assertFalse(defaults["tax_agent_accepted"])
 		self.assertIsNone(defaults["o6_payroll_input"])
 		self.assertIsNone(defaults["o9_sil_vehicle"])
+		self.assertEqual(defaults["o16_loan_shortfall_order"], LOAN_SHORTFALL_ORDER)
+		self.assertIn("Other deductions", LOAN_SHORTFALL_ORDER)
+		self.assertLess(
+			LOAN_SHORTFALL_ORDER.index("company loan"),
+			LOAN_SHORTFALL_ORDER.index("Pag-IBIG"),
+		)
+		self.assertLess(
+			LOAN_SHORTFALL_ORDER.index("Pag-IBIG"),
+			LOAN_SHORTFALL_ORDER.index("SSS"),
+		)
 		self.assertEqual(defaults["o1_first_pay_day"], 20)
 		self.assertEqual(defaults["o1_second_pay_day"], 5)
 		self.assertTrue(defaults["holiday_pay_covered"])

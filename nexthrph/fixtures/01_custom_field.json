@@ -745,7 +745,7 @@
     "fieldtype": "Data",
     "label": "Loan Shortfall Order",
     "description": "O16. Statutory tax and contributions stay. Other deductions, then the company loan, then Pag-IBIG loan, then SSS loan yield.",
-    "default": "Statutory, then agency loans, then company loans"
+    "default": "Other deductions, then the company loan, then Pag-IBIG loan, then SSS loan"
   },
   {
     "doctype": "Custom Field",

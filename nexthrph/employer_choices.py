@@ -25,6 +25,11 @@ PAYROLL_ATTENDANCE = "Attendance"
 PAYROLL_LEAVE = "Leave"
 SIL_STANDALONE = "SIL stands alone"
 SIL_VIA_VACATION = "VL of at least five days"
+# Same yield order as net_pay.cap_negative_net_pay and the README: other deductions,
+# then the company loan, then the Pag-IBIG loan, then the SSS loan. Statutory stays.
+LOAN_SHORTFALL_ORDER = (
+	"Other deductions, then the company loan, then Pag-IBIG loan, then SSS loan"
+)
 
 
 class ChoiceRequired(ValueError):
@@ -246,7 +251,7 @@ CHOICES: tuple[Choice, ...] = (
 		"o16_loan_shortfall_order",
 		"Data",
 		"Loan Shortfall Order",
-		"Statutory, then agency loans, then company loans",
+		LOAN_SHORTFALL_ORDER,
 		"O16. Statutory tax and contributions stay. Other deductions, then the company loan, then Pag-IBIG loan, then SSS loan yield.",
 	),
 	Choice(
