@@ -251,13 +251,20 @@ def custom_fields() -> list[dict]:
 				"fieldname": "dm_section",
 				"fieldtype": "Section Break",
 				"label": "De Minimis Ceilings (T9)",
-				"description": "RR No. 29-2025 (27 October 2025), section 2.78.1(A)(3). A blank ceiling is not zero. Government monetized leave in that regulation has no day or peso ceiling and has no field here.",
+				"description": "RR No. 29-2025 (27 October 2025), section 2.78.1(A)(3). A blank ceiling is not zero.",
 			},
 			{
 				"fieldname": "dm_monetized_vl_days",
 				"fieldtype": "Float",
 				"label": "De Minimis Monetized Vacation Leave (Days)",
 				"non_negative": 1,
+			},
+			{
+				"fieldname": "dm_government_monetized_leave",
+				"fieldtype": "Currency",
+				"label": "De Minimis Government Monetized Leave",
+				"non_negative": 1,
+				"description": "RR No. 29-2025 paragraph (b) names monetized vacation and sick leave paid to government officials and employees and states no ceiling. Leave blank when no ceiling applies. A number typed here is the employer's ceiling. Blank is not zero. No package default.",
 			},
 			{
 				"fieldname": "dm_medical_dependents_monthly",

@@ -247,4 +247,9 @@ class OfficialTableTests(unittest.TestCase):
 		}
 		for fieldname, default in expected.items():
 			self.assertEqual(fields[fieldname]["default"], default, fieldname)
+		government = fields["dm_government_monetized_leave"]
+		self.assertEqual(government["fieldtype"], "Currency")
+		self.assertNotIn("default", government)
+		self.assertIn("paragraph (b)", government["description"])
+		self.assertIn("No package default", government["description"])
 		self.assertIn("P2,000.00", fields["dm_medical_dependents_monthly"]["description"])

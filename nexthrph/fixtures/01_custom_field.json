@@ -318,7 +318,7 @@
     "fieldname": "dm_section",
     "fieldtype": "Section Break",
     "label": "De Minimis Ceilings (T9)",
-    "description": "RR No. 29-2025 (27 October 2025), section 2.78.1(A)(3). A blank ceiling is not zero. Government monetized leave in that regulation has no day or peso ceiling and has no field here."
+    "description": "RR No. 29-2025 (27 October 2025), section 2.78.1(A)(3). A blank ceiling is not zero."
   },
   {
     "doctype": "Custom Field",
@@ -334,10 +334,22 @@
   },
   {
     "doctype": "Custom Field",
-    "name": "Company-dm_medical_dependents_monthly",
+    "name": "Company-dm_government_monetized_leave",
     "dt": "Company",
     "module": "NextHR PH",
     "insert_after": "dm_monetized_vl_days",
+    "fieldname": "dm_government_monetized_leave",
+    "fieldtype": "Currency",
+    "label": "De Minimis Government Monetized Leave",
+    "non_negative": 1,
+    "description": "RR No. 29-2025 paragraph (b) names monetized vacation and sick leave paid to government officials and employees and states no ceiling. Leave blank when no ceiling applies. A number typed here is the employer's ceiling. Blank is not zero. No package default."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Company-dm_medical_dependents_monthly",
+    "dt": "Company",
+    "module": "NextHR PH",
+    "insert_after": "dm_government_monetized_leave",
     "fieldname": "dm_medical_dependents_monthly",
     "fieldtype": "Currency",
     "label": "De Minimis Medical Cash Allowance to Dependents",
