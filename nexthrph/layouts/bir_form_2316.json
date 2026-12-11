@@ -1,68 +1,555 @@
 {
   "layout_id": "bir-form-2316",
-  "layout_version": 1,
+  "layout_version": 2,
   "form": "BIR Form No. 2316",
-  "encs": "January 2018 (ENCS)",
-  "issuance_ref": "RMC No. 100-2019",
-  "coordinates_status": "employer-fills-coordinates",
-  "citation": "Revenue Memorandum Circular No. 100-2019 circularizes revised BIR Form No. 2316 January 2018 (ENCS). Item numbers below are that form's item numbers. The circular does not publish print coordinates. A later ENCS moves the boxes. page, x, and y ship null. Fill them from the PDF you print. map_form_2316 returns item values without drawing the form. require_2316_coordinates refuses while any coordinate is null. The exempt band and the benefits basket printed on the form are Company fields, transcribed from bir.gov.ph, and are not numbers in this file.",
+  "encs": "September 2021 (ENCS)",
+  "issuance_ref": "BIR Form No. 2316 September 2021 (ENCS)",
+  "coordinates_status": "not-printed-on-the-form",
+  "citation": "BIR Form No. 2316 September 2021 (ENCS), read from 2316 Sep 2021 ENCS_Final_corrected.pdf on bir-cdn.bir.gov.ph. Item numbers and labels are the boxes on that form. The PDF has no AcroForm fields and does not print page, x, or y. Those coordinates stay null. Revenue Memorandum Circular No. 100-2019 circularized the January 2018 ENCS. This file follows the September 2021 form that was retrieved. That form renumbers the compensation lines (non-taxable basic salary is item 29; total taxable compensation is item 52). Item 29 and item 34 print an exempt band and a benefits ceiling on the form. Those figures are not stored in this file. No coordinate was guessed.",
   "items": [
-    {"item": "1", "label": "For the Year", "source": "calendar_year", "page": null, "x": null, "y": null},
-    {"item": "2-From", "label": "For the Period From", "source": "period_from", "page": null, "x": null, "y": null},
-    {"item": "2-To", "label": "For the Period To", "source": "period_to", "page": null, "x": null, "y": null},
-    {"item": "3", "label": "Employee TIN", "source": "employee_tin", "page": null, "x": null, "y": null},
-    {"item": "4", "label": "Employee Name", "source": "employee_name", "page": null, "x": null, "y": null},
-    {"item": "5", "label": "RDO Code", "source": "rdo_code", "page": null, "x": null, "y": null},
-    {"item": "6", "label": "Registered Address", "source": "registered_address", "page": null, "x": null, "y": null},
-    {"item": "7", "label": "Date of Birth", "source": "birth_date", "page": null, "x": null, "y": null},
-    {"item": "8", "label": "Contact Number", "source": "contact_number", "page": null, "x": null, "y": null},
-    {"item": "9", "label": "Statutory Minimum Wage Rate per Day", "source": "smw_daily", "page": null, "x": null, "y": null},
-    {"item": "10", "label": "Statutory Minimum Wage Rate per Month", "source": "smw_monthly", "page": null, "x": null, "y": null},
-    {"item": "11", "label": "Minimum Wage Earner", "source": "is_mwe", "page": null, "x": null, "y": null},
-    {"item": "12", "label": "Present Employer TIN", "source": "employer_tin", "page": null, "x": null, "y": null},
-    {"item": "13", "label": "Present Employer Name", "source": "employer_name", "page": null, "x": null, "y": null},
-    {"item": "14", "label": "Present Employer Address", "source": "employer_address", "page": null, "x": null, "y": null},
-    {"item": "15", "label": "Type of Employer", "source": "employer_type", "page": null, "x": null, "y": null},
-    {"item": "16", "label": "Previous Employer TIN", "source": "previous_employer_tin", "page": null, "x": null, "y": null},
-    {"item": "17", "label": "Previous Employer Name", "source": "previous_employer_name", "page": null, "x": null, "y": null},
-    {"item": "18", "label": "Previous Employer Address", "source": "previous_employer_address", "page": null, "x": null, "y": null},
-    {"item": "19", "label": "Gross Compensation Income from Present Employer", "source": "present_gross", "page": null, "x": null, "y": null},
-    {"item": "20", "label": "Total Non-Taxable Compensation from Present Employer", "source": "present_nontaxable_total", "page": null, "x": null, "y": null},
-    {"item": "21", "label": "Taxable Compensation Income from Present Employer", "source": "present_taxable_compensation", "page": null, "x": null, "y": null},
-    {"item": "22", "label": "Taxable Compensation Income from Previous Employer", "source": "previous_taxable_used", "page": null, "x": null, "y": null},
-    {"item": "23", "label": "Gross Taxable Compensation Income", "source": "gross_taxable_compensation", "page": null, "x": null, "y": null},
-    {"item": "24", "label": "Tax Due", "source": "tax_due", "page": null, "x": null, "y": null},
-    {"item": "25A", "label": "Tax Withheld by Present Employer", "source": "tax_withheld_present", "page": null, "x": null, "y": null},
-    {"item": "25B", "label": "Tax Withheld by Previous Employer", "source": "tax_withheld_previous", "page": null, "x": null, "y": null},
-    {"item": "26", "label": "Total Tax Withheld as Adjusted", "source": "tax_withheld_adjusted", "page": null, "x": null, "y": null},
-    {"item": "27", "label": "Non-Taxable Basic Salary", "source": "nontax_basic", "page": null, "x": null, "y": null},
-    {"item": "28", "label": "Holiday Pay (MWE)", "source": "nontax_holiday_mwe", "page": null, "x": null, "y": null},
-    {"item": "29", "label": "Overtime Pay (MWE)", "source": "nontax_ot_mwe", "page": null, "x": null, "y": null},
-    {"item": "30", "label": "Night Shift Differential (MWE)", "source": "nontax_nd_mwe", "page": null, "x": null, "y": null},
-    {"item": "31", "label": "Hazard Pay (MWE)", "source": "nontax_hazard_mwe", "page": null, "x": null, "y": null},
-    {"item": "32", "label": "13th Month Pay and Other Benefits within the Basket", "source": "nontax_thirteenth", "page": null, "x": null, "y": null},
-    {"item": "33", "label": "De Minimis Benefits", "source": "nontax_de_minimis", "page": null, "x": null, "y": null},
-    {"item": "34", "label": "SSS, GSIS, PhilHealth, and Pag-IBIG Contributions and Union Dues", "source": "nontax_statutory", "page": null, "x": null, "y": null},
-    {"item": "35", "label": "Salaries and Other Forms of Compensation (non-taxable)", "source": "nontax_other", "page": null, "x": null, "y": null},
-    {"item": "36", "label": "Total Non-Taxable or Exempt Compensation Income", "source": "present_nontaxable_total", "page": null, "x": null, "y": null},
-    {"item": "37", "label": "Taxable Basic Salary", "source": "tax_basic", "page": null, "x": null, "y": null},
-    {"item": "38", "label": "Representation", "source": "tax_representation", "page": null, "x": null, "y": null},
-    {"item": "39", "label": "Transportation", "source": "tax_transportation", "page": null, "x": null, "y": null},
-    {"item": "40", "label": "Cost of Living Allowance", "source": "tax_cola", "page": null, "x": null, "y": null},
-    {"item": "41", "label": "Fixed Housing Allowance", "source": "tax_housing", "page": null, "x": null, "y": null},
-    {"item": "42A", "label": "Other Taxable Regular Compensation A", "source": "tax_other_regular_a", "page": null, "x": null, "y": null},
-    {"item": "42B", "label": "Other Taxable Regular Compensation B", "source": "tax_other_regular_b", "page": null, "x": null, "y": null},
-    {"item": "43", "label": "Commission", "source": "tax_commission", "page": null, "x": null, "y": null},
-    {"item": "44", "label": "Profit Sharing", "source": "tax_profit_sharing", "page": null, "x": null, "y": null},
-    {"item": "45", "label": "Fees", "source": "tax_fees", "page": null, "x": null, "y": null},
-    {"item": "46", "label": "Taxable 13th Month Benefits", "source": "tax_thirteenth", "page": null, "x": null, "y": null},
-    {"item": "47", "label": "Taxable Hazard Pay", "source": "tax_hazard", "page": null, "x": null, "y": null},
-    {"item": "48", "label": "Taxable Overtime Pay", "source": "tax_overtime", "page": null, "x": null, "y": null},
-    {"item": "49A", "label": "Other Taxable Supplementary Compensation A", "source": "tax_other_supplementary_a", "page": null, "x": null, "y": null},
-    {"item": "49B", "label": "Other Taxable Supplementary Compensation B", "source": "tax_other_supplementary_b", "page": null, "x": null, "y": null},
-    {"item": "50", "label": "Total Taxable Compensation Income", "source": "present_taxable_total", "page": null, "x": null, "y": null},
-    {"item": "51", "label": "Present Employer or Authorized Agent Printed Name", "source": "present_employer_signatory", "page": null, "x": null, "y": null},
-    {"item": "52", "label": "Employee Valid ID or CTC Number", "source": "employee_valid_id", "page": null, "x": null, "y": null},
-    {"item": "53", "label": "Substituted Filing Signatory Printed Name", "source": "substituted_filing_signatory", "page": null, "x": null, "y": null}
+    {
+      "item": "1",
+      "label": "For the Year",
+      "source": "calendar_year",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "2-From",
+      "label": "For the Period From",
+      "source": "period_from",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "2-To",
+      "label": "For the Period To",
+      "source": "period_to",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "3",
+      "label": "Employee TIN",
+      "source": "employee_tin",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "4",
+      "label": "Employee Name",
+      "source": "employee_name",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "5",
+      "label": "RDO Code",
+      "source": "rdo_code",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "6",
+      "label": "Registered Address",
+      "source": "registered_address",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "6A",
+      "label": "Registered Address ZIP Code",
+      "source": "zip_code",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "6B",
+      "label": "Local Home Address",
+      "source": "local_home_address",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "6C",
+      "label": "Local Home Address ZIP Code",
+      "source": "local_zip_code",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "6D",
+      "label": "Foreign Address",
+      "source": "foreign_address",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "7",
+      "label": "Date of Birth",
+      "source": "birth_date",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "8",
+      "label": "Contact Number",
+      "source": "contact_number",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "9",
+      "label": "Statutory Minimum Wage Rate per Day",
+      "source": "smw_daily",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "10",
+      "label": "Statutory Minimum Wage Rate per Month",
+      "source": "smw_monthly",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "11",
+      "label": "Minimum Wage Earner",
+      "source": "is_mwe",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "12",
+      "label": "Present Employer TIN",
+      "source": "employer_tin",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "13",
+      "label": "Present Employer Name",
+      "source": "employer_name",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "14",
+      "label": "Present Employer Registered Address",
+      "source": "employer_address",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "14A",
+      "label": "Present Employer ZIP Code",
+      "source": "employer_zip",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "15",
+      "label": "Type of Employer",
+      "source": "employer_type",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "16",
+      "label": "Previous Employer TIN",
+      "source": "previous_employer_tin",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "17",
+      "label": "Previous Employer Name",
+      "source": "previous_employer_name",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "18",
+      "label": "Previous Employer Registered Address",
+      "source": "previous_employer_address",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "18A",
+      "label": "Previous Employer ZIP Code",
+      "source": "previous_employer_zip",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "19",
+      "label": "Gross Compensation Income from Present Employer",
+      "source": "present_gross",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "20",
+      "label": "Total Non-Taxable/Exempt Compensation from Present Employer",
+      "source": "present_nontaxable_total",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "21",
+      "label": "Taxable Compensation Income from Present Employer",
+      "source": "present_taxable_compensation",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "22",
+      "label": "Taxable Compensation Income from Previous Employer",
+      "source": "previous_taxable_used",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "23",
+      "label": "Gross Taxable Compensation Income",
+      "source": "gross_taxable_compensation",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "24",
+      "label": "Tax Due",
+      "source": "tax_due",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "25A",
+      "label": "Tax Withheld by Present Employer",
+      "source": "tax_withheld_present",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "25B",
+      "label": "Tax Withheld by Previous Employer",
+      "source": "tax_withheld_previous",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "26",
+      "label": "Total Amount of Taxes Withheld as Adjusted",
+      "source": "tax_withheld_adjusted",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "27",
+      "label": "5% Tax Credit (PERA Act of 2008)",
+      "source": "pera_tax_credit",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "28",
+      "label": "Total Taxes Withheld",
+      "source": "total_taxes_withheld",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "29",
+      "label": "Basic Salary (including the exempt band printed on the form) or the Statutory Minimum Wage of the MWE",
+      "source": "nontax_basic",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "30",
+      "label": "Holiday Pay (MWE)",
+      "source": "nontax_holiday_mwe",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "31",
+      "label": "Overtime Pay (MWE)",
+      "source": "nontax_ot_mwe",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "32",
+      "label": "Night Shift Differential (MWE)",
+      "source": "nontax_nd_mwe",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "33",
+      "label": "Hazard Pay (MWE)",
+      "source": "nontax_hazard_mwe",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "34",
+      "label": "13th Month Pay and Other Benefits (within the ceiling printed on the form)",
+      "source": "nontax_thirteenth",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "35",
+      "label": "De Minimis Benefits",
+      "source": "nontax_de_minimis",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "36",
+      "label": "SSS, GSIS, PHIC and Pag-IBIG Contributions and Union Dues (employee share only)",
+      "source": "nontax_statutory",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "37",
+      "label": "Salaries and Other Forms of Compensation",
+      "source": "nontax_other",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "38",
+      "label": "Total Non-Taxable/Exempt Compensation Income",
+      "source": "present_nontaxable_total",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "39",
+      "label": "Taxable Basic Salary",
+      "source": "tax_basic",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "40",
+      "label": "Representation",
+      "source": "tax_representation",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "41",
+      "label": "Transportation",
+      "source": "tax_transportation",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "42",
+      "label": "Cost of Living Allowance",
+      "source": "tax_cola",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "43",
+      "label": "Fixed Housing Allowance",
+      "source": "tax_housing",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "44",
+      "label": "Others (specify)",
+      "source": null,
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "44A",
+      "label": "Other Taxable Regular Compensation A",
+      "source": "tax_other_regular_a",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "44B",
+      "label": "Other Taxable Regular Compensation B",
+      "source": "tax_other_regular_b",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "45",
+      "label": "Commission",
+      "source": "tax_commission",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "46",
+      "label": "Profit Sharing",
+      "source": "tax_profit_sharing",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "47",
+      "label": "Fees Including Director's Fees",
+      "source": "tax_fees",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "48",
+      "label": "Taxable 13th Month Benefits",
+      "source": "tax_thirteenth",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "49",
+      "label": "Hazard Pay",
+      "source": "tax_hazard",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "50",
+      "label": "Overtime Pay",
+      "source": "tax_overtime",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "51",
+      "label": "Others (specify)",
+      "source": null,
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "51A",
+      "label": "Other Taxable Supplementary Compensation A",
+      "source": "tax_other_supplementary_a",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "51B",
+      "label": "Other Taxable Supplementary Compensation B",
+      "source": "tax_other_supplementary_b",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "52",
+      "label": "Total Taxable Compensation Income",
+      "source": "present_taxable_total",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "53",
+      "label": "Present Employer or Authorized Agent Printed Name",
+      "source": "present_employer_signatory",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "54",
+      "label": "Employee Signature over Printed Name",
+      "source": "employee_signature",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "55",
+      "label": "Substituted Filing Employer Signatory Printed Name",
+      "source": "substituted_filing_signatory",
+      "page": null,
+      "x": null,
+      "y": null
+    },
+    {
+      "item": "56",
+      "label": "Substituted Filing Employee Signature over Printed Name",
+      "source": "substituted_filing_employee_signature",
+      "page": null,
+      "x": null,
+      "y": null
+    }
   ]
 }
