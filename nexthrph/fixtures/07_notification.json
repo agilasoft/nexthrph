@@ -36,5 +36,40 @@
         "receiver_by_role": "HR Manager"
       }
     ]
+  },
+  {
+    "doctype": "Notification",
+    "name": "PH Statutory advisory check opened",
+    "enabled": 1,
+    "channel": "Email",
+    "subject": "Statutory advisory check opened: {{ doc.name }}",
+    "document_type": "Statutory Advisory Check",
+    "event": "New",
+    "condition_type": "Python",
+    "condition": "not doc.is_template",
+    "message": "A Statutory Advisory Check ({{ doc.run_type }}) is open for {{ doc.payroll_month }}. Open each official source, attach the issuance, and mark every row No change or Change. This notification does not open the page.",
+    "recipients": [
+      {
+        "receiver_by_role": "HR User"
+      }
+    ]
+  },
+  {
+    "doctype": "Notification",
+    "name": "PH Statutory advisory change pending",
+    "enabled": 1,
+    "channel": "Email",
+    "subject": "Statutory advisory check has a change: {{ doc.name }}",
+    "document_type": "Statutory Advisory Check",
+    "event": "Value Change",
+    "value_changed": "status",
+    "condition_type": "Python",
+    "condition": "doc.status == \"Change pending\"",
+    "message": "{{ doc.name }} is Change pending for {{ doc.payroll_month }}. The finance reviewer is a different user from the payroll officer who prepared the run.",
+    "recipients": [
+      {
+        "receiver_by_role": "HR Manager"
+      }
+    ]
   }
 ]

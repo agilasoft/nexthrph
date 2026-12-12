@@ -18,5 +18,30 @@
     "doctype": "Workflow Action Master",
     "name": "PH Cancel Payroll",
     "workflow_action_name": "PH Cancel Payroll"
+  },
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Send Advisory for Review",
+    "workflow_action_name": "PH Send Advisory for Review"
+  },
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Approve No Change",
+    "workflow_action_name": "PH Approve No Change"
+  },
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Mark Change Pending",
+    "workflow_action_name": "PH Mark Change Pending"
+  },
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Mark Applied",
+    "workflow_action_name": "PH Mark Applied"
+  },
+  {
+    "doctype": "Workflow Action Master",
+    "name": "PH Return Advisory to Preparer",
+    "workflow_action_name": "PH Return Advisory to Preparer"
   }
 ]

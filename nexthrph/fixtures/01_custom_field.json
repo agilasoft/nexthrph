@@ -1313,6 +1313,18 @@
   },
   {
     "doctype": "Custom Field",
+    "name": "Payroll Entry-advisory_check",
+    "dt": "Payroll Entry",
+    "module": "NextHR PH",
+    "insert_after": "end_date",
+    "fieldname": "advisory_check",
+    "fieldtype": "Link",
+    "label": "Statutory Advisory Check",
+    "options": "Statutory Advisory Check",
+    "description": "Approved Monthly run for this payroll month. The first Payroll Entry of the month is not submitted while the link is empty or the run is still Draft, In review, or Change pending."
+  },
+  {
+    "doctype": "Custom Field",
     "name": "Salary Slip-ph_control_section",
     "dt": "Salary Slip",
     "module": "NextHR PH",

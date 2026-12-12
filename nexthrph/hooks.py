@@ -11,6 +11,7 @@ required_apps = ["hrms"]
 # cannot overwrite the committed records from an empty or partial site.
 
 after_install = "nexthrph.install.after_install"
+after_migrate = "nexthrph.advisory_desk.maintain_auto_repeats"
 
 # Subtract employee statutory shares from the annual exemption, and refuse a
 # negative net. The class is imported only when Frappe loads a Salary Slip.
@@ -22,4 +23,13 @@ doc_events = {
 	"Salary Slip": {
 		"before_submit": "nexthrph.salary_slip_override.before_submit",
 	},
+	"Payroll Entry": {
+		"before_submit": "nexthrph.advisory_desk.before_payroll_submit",
+	},
+}
+
+scheduler_events = {
+	"daily": [
+		"nexthrph.advisory_desk.maintain_auto_repeats",
+	],
 }

@@ -68,5 +68,97 @@
         "allow_self_approval": 1
       }
     ]
+  },
+  {
+    "doctype": "Workflow",
+    "name": "PH Statutory Advisory Check",
+    "workflow_name": "PH Statutory Advisory Check",
+    "document_type": "Statutory Advisory Check",
+    "is_active": 1,
+    "override_status": 0,
+    "send_email_alert": 0,
+    "workflow_state_field": "status",
+    "states": [
+      {
+        "doctype": "Workflow Document State",
+        "state": "Draft",
+        "doc_status": "0",
+        "allow_edit": "HR User"
+      },
+      {
+        "doctype": "Workflow Document State",
+        "state": "In review",
+        "doc_status": "0",
+        "allow_edit": "HR Manager"
+      },
+      {
+        "doctype": "Workflow Document State",
+        "state": "Change pending",
+        "doc_status": "0",
+        "allow_edit": "HR User"
+      },
+      {
+        "doctype": "Workflow Document State",
+        "state": "No change",
+        "doc_status": "1",
+        "allow_edit": "HR Manager"
+      },
+      {
+        "doctype": "Workflow Document State",
+        "state": "Applied",
+        "doc_status": "1",
+        "allow_edit": "HR Manager"
+      }
+    ],
+    "transitions": [
+      {
+        "doctype": "Workflow Transition",
+        "state": "Draft",
+        "action": "PH Send Advisory for Review",
+        "next_state": "In review",
+        "allowed": "HR User",
+        "allow_self_approval": 1
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "In review",
+        "action": "PH Approve No Change",
+        "next_state": "No change",
+        "allowed": "HR Manager",
+        "allow_self_approval": 0
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "In review",
+        "action": "PH Mark Change Pending",
+        "next_state": "Change pending",
+        "allowed": "HR Manager",
+        "allow_self_approval": 0
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "Change pending",
+        "action": "PH Mark Applied",
+        "next_state": "Applied",
+        "allowed": "HR Manager",
+        "allow_self_approval": 0
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "In review",
+        "action": "PH Return Advisory to Preparer",
+        "next_state": "Draft",
+        "allowed": "HR Manager",
+        "allow_self_approval": 1
+      },
+      {
+        "doctype": "Workflow Transition",
+        "state": "Change pending",
+        "action": "PH Return Advisory to Preparer",
+        "next_state": "Draft",
+        "allowed": "HR Manager",
+        "allow_self_approval": 1
+      }
+    ]
   }
 ]

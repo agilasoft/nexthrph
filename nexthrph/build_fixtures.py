@@ -576,6 +576,23 @@ def custom_fields() -> list[dict]:
 			}
 		],
 	)
+	payroll_entry = _chain(
+		"Payroll Entry",
+		"end_date",
+		[
+			{
+				"fieldname": "advisory_check",
+				"fieldtype": "Link",
+				"label": "Statutory Advisory Check",
+				"options": "Statutory Advisory Check",
+				"description": (
+					"Approved Monthly run for this payroll month. The first Payroll Entry "
+					"of the month is not submitted while the link is empty or the run is "
+					"still Draft, In review, or Change pending."
+				),
+			}
+		],
+	)
 	salary_slip = _chain(
 		"Salary Slip",
 		"net_pay",
@@ -616,7 +633,17 @@ def custom_fields() -> list[dict]:
 			},
 		],
 	)
-	rows = company + branch + employee + holiday + holiday_list + payroll_period + shift + salary_slip
+	rows = (
+		company
+		+ branch
+		+ employee
+		+ holiday
+		+ holiday_list
+		+ payroll_period
+		+ shift
+		+ payroll_entry
+		+ salary_slip
+	)
 	for row in rows:
 		default = COMPANY_DEFAULTS.get(row.get("fieldname"))
 		if default is not None:
@@ -1187,6 +1214,42 @@ def notifications() -> list[dict]:
 			),
 			"recipients": [{"receiver_by_role": "HR Manager"}],
 		},
+		{
+			"doctype": "Notification",
+			"name": "PH Statutory advisory check opened",
+			"enabled": 1,
+			"channel": "Email",
+			"subject": "Statutory advisory check opened: {{ doc.name }}",
+			"document_type": "Statutory Advisory Check",
+			"event": "New",
+			"condition_type": "Python",
+			"condition": "not doc.is_template",
+			"message": (
+				"A Statutory Advisory Check ({{ doc.run_type }}) is open for "
+				"{{ doc.payroll_month }}. Open each official source, attach the "
+				"issuance, and mark every row No change or Change. "
+				"This notification does not open the page."
+			),
+			"recipients": [{"receiver_by_role": "HR User"}],
+		},
+		{
+			"doctype": "Notification",
+			"name": "PH Statutory advisory change pending",
+			"enabled": 1,
+			"channel": "Email",
+			"subject": "Statutory advisory check has a change: {{ doc.name }}",
+			"document_type": "Statutory Advisory Check",
+			"event": "Value Change",
+			"value_changed": "status",
+			"condition_type": "Python",
+			"condition": 'doc.status == "Change pending"',
+			"message": (
+				"{{ doc.name }} is Change pending for {{ doc.payroll_month }}. "
+				"The finance reviewer is a different user from the payroll officer "
+				"who prepared the run."
+			),
+			"recipients": [{"receiver_by_role": "HR Manager"}],
+		},
 	]
 
 
@@ -1216,6 +1279,36 @@ def workflow_states() -> list[dict]:
 			"workflow_state_name": "PH Cancelled",
 			"style": "Danger",
 		},
+		{
+			"doctype": "Workflow State",
+			"name": "Draft",
+			"workflow_state_name": "Draft",
+			"style": "Warning",
+		},
+		{
+			"doctype": "Workflow State",
+			"name": "In review",
+			"workflow_state_name": "In review",
+			"style": "Primary",
+		},
+		{
+			"doctype": "Workflow State",
+			"name": "No change",
+			"workflow_state_name": "No change",
+			"style": "Success",
+		},
+		{
+			"doctype": "Workflow State",
+			"name": "Change pending",
+			"workflow_state_name": "Change pending",
+			"style": "Warning",
+		},
+		{
+			"doctype": "Workflow State",
+			"name": "Applied",
+			"workflow_state_name": "Applied",
+			"style": "Success",
+		},
 	]
 
 
@@ -1231,6 +1324,11 @@ def workflow_actions() -> list[dict]:
 			"PH Submit Payroll",
 			"PH Return to Preparer",
 			"PH Cancel Payroll",
+			"PH Send Advisory for Review",
+			"PH Approve No Change",
+			"PH Mark Change Pending",
+			"PH Mark Applied",
+			"PH Return Advisory to Preparer",
 		)
 	]
 
@@ -1306,7 +1404,99 @@ def workflows() -> list[dict]:
 					"allow_self_approval": 1,
 				},
 			],
-		}
+		},
+		{
+			"doctype": "Workflow",
+			"name": "PH Statutory Advisory Check",
+			"workflow_name": "PH Statutory Advisory Check",
+			"document_type": "Statutory Advisory Check",
+			"is_active": 1,
+			"override_status": 0,
+			"send_email_alert": 0,
+			"workflow_state_field": "status",
+			"states": [
+				{
+					"doctype": "Workflow Document State",
+					"state": "Draft",
+					"doc_status": "0",
+					"allow_edit": "HR User",
+				},
+				{
+					"doctype": "Workflow Document State",
+					"state": "In review",
+					"doc_status": "0",
+					"allow_edit": "HR Manager",
+				},
+				{
+					"doctype": "Workflow Document State",
+					"state": "Change pending",
+					"doc_status": "0",
+					"allow_edit": "HR User",
+				},
+				{
+					"doctype": "Workflow Document State",
+					"state": "No change",
+					"doc_status": "1",
+					"allow_edit": "HR Manager",
+				},
+				{
+					"doctype": "Workflow Document State",
+					"state": "Applied",
+					"doc_status": "1",
+					"allow_edit": "HR Manager",
+				},
+			],
+			"transitions": [
+				{
+					"doctype": "Workflow Transition",
+					"state": "Draft",
+					"action": "PH Send Advisory for Review",
+					"next_state": "In review",
+					"allowed": "HR User",
+					"allow_self_approval": 1,
+				},
+				{
+					"doctype": "Workflow Transition",
+					"state": "In review",
+					"action": "PH Approve No Change",
+					"next_state": "No change",
+					"allowed": "HR Manager",
+					"allow_self_approval": 0,
+				},
+				{
+					"doctype": "Workflow Transition",
+					"state": "In review",
+					"action": "PH Mark Change Pending",
+					"next_state": "Change pending",
+					"allowed": "HR Manager",
+					"allow_self_approval": 0,
+				},
+				{
+					"doctype": "Workflow Transition",
+					"state": "Change pending",
+					"action": "PH Mark Applied",
+					"next_state": "Applied",
+					"allowed": "HR Manager",
+					"allow_self_approval": 0,
+				},
+				{
+					"doctype": "Workflow Transition",
+					"state": "In review",
+					"action": "PH Return Advisory to Preparer",
+					"next_state": "Draft",
+					"allowed": "HR Manager",
+					"allow_self_approval": 1,
+				},
+				{
+					"doctype": "Workflow Transition",
+					"state": "Change pending",
+					"action": "PH Return Advisory to Preparer",
+					"next_state": "Draft",
+					"allowed": "HR Manager",
+					"allow_self_approval": 1,
+				},
+			],
+		},
 	]
 
 

@@ -15,7 +15,7 @@ bench --site your-site install-app nexthrph
 bench --site your-site migrate
 ```
 
-`migrate` imports fixtures from `nexthrph/fixtures` in filename order: custom fields, employment types, salary components, leave types, the ordinary shift, fixed-date holiday lists, notifications, an inactive payroll workflow, the SSS schedule, the annual withholding register, and the four frequency withholding registers. The daily register has no rows.
+`migrate` imports fixtures from `nexthrph/fixtures` in filename order: custom fields, employment types, salary components, leave types, the ordinary shift, fixed-date holiday lists, notifications, an inactive payroll workflow, the active statutory advisory workflow, the SSS schedule, the annual withholding register, and the four frequency withholding registers. The daily register has no rows. Migrate also keeps the Monthly and Year-turn Auto Repeat templates. Submit on creation stays off.
 
 Then set the company up and create the drafts that need a Company link:
 
@@ -33,7 +33,7 @@ Do not run `bench export-fixtures` for this app. The fixture list is not hooked 
 
 ```bash
 python3 -m nexthrph.build_fixtures
-python3 -m unittest tests.test_package_invariants tests.test_customizations tests.test_tables_and_choices tests.test_official_tables
+python3 -m unittest tests.test_package_invariants tests.test_customizations tests.test_tables_and_choices tests.test_official_tables tests.test_advisory
 ```
 
 The unit tests do not need a site. They fail if a loaded row does not match the cited figure, or if a salary component grows a formula.
@@ -66,7 +66,13 @@ Withholding does not treat that half as one of 24 periods. Monthly payroll count
 
 No daily-paid structure. No COLA, allowance, de minimis, premium, 13th-month, or statutory component on the structure. SSS, PhilHealth, and Pag-IBIG are Additional Salary on the **second** bimonthly cutoff only, for the full month, using the transcribed figures. SSS is never a percent of basic.
 
-**Other master data.** Notifications to HR Manager 30 days before `probation_end_date`, and on `regularization_review_date`. They do not change the employment type. Workflow `PH Payroll Entry Review` is **inactive**. When you activate it, HR User sends the entry for review and a different user with HR Manager submits (`allow_self_approval` is off on that transition). HR Manager cancels a submitted entry with `PH Cancel Payroll`, which moves it to `PH Cancelled` (docstatus 2). Frappe rejects a cancel that leaves the entry on `PH Submitted`, because that state still requires docstatus 1. Confirm the installed Payroll Entry accepts a workflow before activating it.
+**Other master data.** Notifications to HR Manager 30 days before `probation_end_date`, and on `regularization_review_date`. They do not change the employment type. A new Statutory Advisory Check emails HR User, and a move to Change pending emails HR Manager. Workflow `PH Payroll Entry Review` is **inactive**. When you activate it, HR User sends the entry for review and a different user with HR Manager submits (`allow_self_approval` is off on that transition). HR Manager cancels a submitted entry with `PH Cancel Payroll`, which moves it to `PH Cancelled` (docstatus 2). Frappe rejects a cancel that leaves the entry on `PH Submitted`, because that state still requires docstatus 1. Confirm the installed Payroll Entry accepts a workflow before activating it.
+
+**Statutory advisory check.** DocType `Statutory Advisory Check` is submittable and allows Auto Repeat. HR User prepares it. A different user with HR Manager approves it, the same split as payroll submit (`allow_self_approval` is off). Status moves Draft → In review → No change, or Draft → In review → Change pending → Applied. No change and Applied are submitted. Each child row is one official source. `previous_issuance` is copied from the last Approved run for that company, or from the citation already stored when no run exists yet. The wage order, the proclamation, DOLE advisories, and agency due dates start blank. A row left at Not opened cannot leave Draft. No change and Change each need the issuance number and the PDF or portal screenshot. A Change also needs the effectivity date printed on the issuance and, once it leaves Draft, the object that was updated.
+
+Auto Repeat opens a Monthly template on the 20th for the next month's payroll. A second Weekly template repeats each Monday from 1 December through 31 January. Submit on creation stays off. An out-of-cycle run is the New button the day a notice arrives; it is not a scraper. Frappe's monthly next-date step does not stay on day 20 by itself, so a daily job pins `next_schedule_date` back to the 20th, and to the next Monday inside December and January. A copy opened on any other day is deleted. After 31 January the weekly repeat's end date moves to the next December. A missed 20th is created with New as Monthly, not skipped and not marked out of cycle unless a notice arrived. That manual run does not stand in for the shared scheduled copy: the daily job only treats a document linked to that Auto Repeat as already opened.
+
+Payroll Entry field `advisory_check` links the Monthly run. The first Payroll Entry of a month is not submitted until that link is a No change or Applied run for the same company and payroll month. A cancelled run does not clear it. Draft, In review, and Change pending make the payroll wait. December and January payrolls also wait until a Year-turn run for that month is approved and none for that month is still open. A cancelled Year-turn neither approves nor blocks. Any payroll whose period contains a Change effectivity on a run that is not Applied waits for that run. A Change with no company yet waits for every company. A January effectivity does not block a December payroll. The check does not rewrite submitted slips.
 
 **Registers.**
 

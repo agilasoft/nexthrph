@@ -1,0 +1,176 @@
+{
+ "actions": [],
+ "allow_auto_repeat": 1,
+ "allow_rename": 1,
+ "autoname": "format:PH-SAC-{run_type}-{#####}",
+ "creation": "2026-12-12 00:00:00",
+ "description": "Payroll opens each official source, attaches the issuance, and marks the row No change or Change. A different user with HR Manager approves. Auto Repeat opens a Monthly run on the 20th for the next month, and a Year-turn run each Monday from 1 December through 31 January. An out-of-cycle run is created with New when a notice arrives. Nothing on this document fetches a website.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "run_type",
+  "payroll_month",
+  "opened_on",
+  "status",
+  "column_break_main",
+  "company",
+  "prepared_by",
+  "approved_by",
+  "first_open_period",
+  "is_template",
+  "sources_section",
+  "sources",
+  "auto_repeat"
+ ],
+ "fields": [
+  {
+   "fieldname": "run_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Run Type",
+   "options": "Monthly\nYear-turn\nOut of cycle",
+   "reqd": 1
+  },
+  {
+   "description": "First day of the month whose payroll this run clears. A Monthly run opened on the 20th clears the next month.",
+   "fieldname": "payroll_month",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Payroll Month"
+  },
+  {
+   "description": "Date the run was created.",
+   "fieldname": "opened_on",
+   "fieldtype": "Date",
+   "label": "Opened On"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nIn review\nNo change\nChange pending\nApplied",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Company whose payroll this run clears. A second company needs its own run.",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company"
+  },
+  {
+   "description": "Payroll officer. Set when the run is sent for review.",
+   "fieldname": "prepared_by",
+   "fieldtype": "Link",
+   "label": "Prepared By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "description": "Finance reviewer. The same split as payroll submit: a different user with HR Manager. Self-approval is off.",
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "description": "First payroll period that may use a changed figure. A period that contains the effectivity date, or a later period. Submitted slips for an earlier period stay.",
+   "fieldname": "first_open_period",
+   "fieldtype": "Date",
+   "label": "First Open Period"
+  },
+  {
+   "default": "0",
+   "description": "Set on the Auto Repeat template only. The runs Auto Repeat opens are not templates.",
+   "fieldname": "is_template",
+   "fieldtype": "Check",
+   "label": "Repeat Template",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sources_section",
+   "fieldtype": "Section Break",
+   "label": "Sources"
+  },
+  {
+   "fieldname": "sources",
+   "fieldtype": "Table",
+   "label": "Sources",
+   "options": "Statutory Advisory Source"
+  },
+  {
+   "fieldname": "auto_repeat",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Auto Repeat",
+   "no_copy": 1,
+   "options": "Auto Repeat",
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-12 00:00:00",
+ "module": "NextHR PH",
+ "name": "Statutory Advisory Check",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "run_type,status,company",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
