@@ -24,6 +24,7 @@ from nexthrph.advisory import (
 	AdvisoryRun,
 	LinkedCheck,
 	OpenEffectivity,
+	OpenedRun,
 	SourceRow,
 	YearTurnCheck,
 	assign_actors,
@@ -32,6 +33,8 @@ from nexthrph.advisory import (
 	change_blocks_payroll,
 	is_scheduled_open,
 	is_this_repeats_copy,
+	shared_copy_status,
+	shared_open_decision,
 	next_year_turn_open,
 	payroll_month_for,
 	payroll_submit_block,
@@ -288,9 +291,43 @@ class ScheduleTests(unittest.TestCase):
 	def test_a_manual_run_does_not_count_as_the_shared_scheduled_copy(self) -> None:
 		repeat = "PH Monthly statutory advisory"
 		self.assertTrue(is_this_repeats_copy(repeat, repeat))
-		self.assertFalse(is_this_repeats_copy("", repeat))
-		self.assertFalse(is_this_repeats_copy(None, repeat))
-		self.assertFalse(is_this_repeats_copy("PH Year-turn statutory advisory", repeat))
+		self.assertEqual(shared_copy_status(repeat, "", repeat), "linked")
+		self.assertEqual(shared_copy_status("", "", repeat), "adopt")
+		self.assertEqual(shared_copy_status(None, None, repeat), "adopt")
+		self.assertEqual(shared_copy_status("", "Acme", repeat), "manual")
+		self.assertEqual(shared_copy_status("PH Year-turn statutory advisory", "", repeat), "manual")
+		opened = date(2026, 12, 20)
+		january = date(2027, 1, 1)
+		linked = OpenedRun("linked", auto_repeat=repeat, payroll_month=january)
+		blank = OpenedRun("blank", payroll_month=january)
+		other = OpenedRun("other", payroll_month=january)
+		company = OpenedRun("acme", company="Acme", payroll_month=january)
+		wrong_month = OpenedRun("december", payroll_month=date(2026, 12, 1))
+		already, claim = shared_open_decision(
+			[linked, blank, other],
+			run_type=MONTHLY,
+			opened_on=opened,
+			repeat_name=repeat,
+		)
+		self.assertTrue(already)
+		self.assertIsNone(claim)
+		already, claim = shared_open_decision(
+			[wrong_month, blank, other, company],
+			run_type=MONTHLY,
+			opened_on=opened,
+			repeat_name=repeat,
+		)
+		self.assertTrue(already)
+		self.assertEqual(claim, "blank")
+		catchup = OpenedRun("catchup", payroll_month=date(2027, 1, 1))
+		already, claim = shared_open_decision(
+			[catchup],
+			run_type=MONTHLY,
+			opened_on=date(2027, 1, 5),
+			repeat_name=repeat,
+		)
+		self.assertFalse(already)
+		self.assertIsNone(claim)
 
 
 class ValidationTests(unittest.TestCase):

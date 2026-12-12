@@ -171,6 +171,14 @@ class OpenEffectivity:
 
 
 @dataclass(frozen=True)
+class OpenedRun:
+	name: str
+	auto_repeat: str = ""
+	company: str = ""
+	payroll_month: date | None = None
+
+
+@dataclass(frozen=True)
 class RepeatPlan:
 	run_type: str
 	frequency: str
@@ -325,12 +333,56 @@ def is_scheduled_open(run_type: str, day: date) -> bool:
 
 
 def is_this_repeats_copy(auto_repeat: str | None, repeat_name: str) -> bool:
-	"""The shared scheduled run is the document this Auto Repeat opened.
-
-	A manual catch-up, or one company's own run, has no Auto Repeat link and
-	does not stand in for that shared copy.
-	"""
+	"""True when this document is already the copy that Auto Repeat opened."""
 	return bool(auto_repeat) and auto_repeat == repeat_name
+
+
+def shared_copy_status(
+	auto_repeat: str | None, company: str | None, repeat_name: str
+) -> str:
+	"""How a non-template run opened today relates to this Auto Repeat.
+
+	``linked`` is already this repeat's copy. ``adopt`` is a company-less draft
+	with no link, including one an earlier fallback inserted before the link
+	was stored: claim it instead of opening a second shared run. ``manual`` is
+	a company run, or another Auto Repeat, and does not stand in for this one.
+	"""
+	if is_this_repeats_copy(auto_repeat, repeat_name):
+		return "linked"
+	if (auto_repeat or "").strip() or (company or "").strip():
+		return "manual"
+	return "adopt"
+
+
+def shared_open_decision(
+	rows: Sequence[OpenedRun],
+	*,
+	run_type: str,
+	opened_on: date,
+	repeat_name: str,
+) -> tuple[bool, str | None]:
+	"""Whether today's shared copy exists, and which draft to claim.
+
+	A document that already has this Auto Repeat's link counts, and no other
+	draft is claimed. Otherwise, on a scheduled open day only, one company-less
+	draft whose payroll month is the month this opening clears is claimed.
+	A company run, a different month, and a catch-up on any other day are left
+	alone. The insert sets the link before an officer can assign a company, so
+	a run that already names a company is not this shared copy.
+	"""
+	expected = payroll_month_for(run_type, opened_on)
+	adoptable: list[str] = []
+	for row in rows:
+		status = shared_copy_status(row.auto_repeat, row.company, repeat_name)
+		if status == "linked":
+			return True, None
+		if status != "adopt" or row.payroll_month is None:
+			continue
+		if month_start(row.payroll_month) == expected:
+			adoptable.append(row.name)
+	if is_scheduled_open(run_type, opened_on) and adoptable:
+		return True, adoptable[0]
+	return False, None
 
 
 def change_blocks_payroll(check_company: str | None, payroll_company: str) -> bool:
