@@ -32,6 +32,7 @@ from nexthrph.advisory import (
 	change_blocks_payroll,
 	is_scheduled_open,
 	is_this_repeats_copy,
+	shared_copy_status,
 	next_year_turn_open,
 	payroll_month_for,
 	payroll_submit_block,
@@ -288,9 +289,11 @@ class ScheduleTests(unittest.TestCase):
 	def test_a_manual_run_does_not_count_as_the_shared_scheduled_copy(self) -> None:
 		repeat = "PH Monthly statutory advisory"
 		self.assertTrue(is_this_repeats_copy(repeat, repeat))
-		self.assertFalse(is_this_repeats_copy("", repeat))
-		self.assertFalse(is_this_repeats_copy(None, repeat))
-		self.assertFalse(is_this_repeats_copy("PH Year-turn statutory advisory", repeat))
+		self.assertEqual(shared_copy_status(repeat, "", repeat), "linked")
+		self.assertEqual(shared_copy_status("", "", repeat), "adopt")
+		self.assertEqual(shared_copy_status(None, None, repeat), "adopt")
+		self.assertEqual(shared_copy_status("", "Acme", repeat), "manual")
+		self.assertEqual(shared_copy_status("PH Year-turn statutory advisory", "", repeat), "manual")
 
 
 class ValidationTests(unittest.TestCase):

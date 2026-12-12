@@ -20,9 +20,9 @@ from nexthrph.advisory import (
 	auto_repeat_plans,
 	change_blocks_payroll,
 	is_scheduled_open,
-	is_this_repeats_copy,
 	payroll_submit_block,
 	pin_target,
+	shared_copy_status,
 	template_run,
 )
 
@@ -186,22 +186,32 @@ def _insert_run(run_type: str, opened, repeat_name: str) -> None:
 
 
 def _run_opened_on(run_type: str, opened, repeat_name: str) -> bool:
-	"""True when this Auto Repeat already opened today's shared run.
+	"""True when today's shared run already exists for this Auto Repeat.
 
-	A manual catch-up has an empty auto_repeat, so it does not suppress the
-	shared copy. The field is read-only on the form; this insert sets it.
+	A company run is left alone. A company-less draft with no link is claimed,
+	so a later pass the same day does not insert a second shared copy.
 	"""
-	names = frappe.db.get_all(
+	rows = frappe.db.get_all(
 		DOCTYPE,
 		filters={"run_type": run_type, "opened_on": opened, "is_template": 0},
-		pluck="name",
+		fields=["name", "auto_repeat", "company"],
 		ignore_permissions=True,
 	)
-	for name in names:
-		linked = frappe.db.get_value(DOCTYPE, name, "auto_repeat")
-		if is_this_repeats_copy(linked, repeat_name):
-			return True
-	return False
+	opened_shared = False
+	for row in rows:
+		status = shared_copy_status(row.auto_repeat, row.company, repeat_name)
+		if status == "manual":
+			continue
+		if status == "adopt":
+			frappe.db.set_value(
+				DOCTYPE,
+				row.name,
+				"auto_repeat",
+				repeat_name,
+				update_modified=False,
+			)
+		opened_shared = True
+	return opened_shared
 
 
 def _linked_check(name: str | None) -> LinkedCheck | None:
