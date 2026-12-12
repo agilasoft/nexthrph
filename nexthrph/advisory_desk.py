@@ -14,6 +14,7 @@ from nexthrph.advisory import (
 	AdvisoryRun,
 	LinkedCheck,
 	OpenEffectivity,
+	OpenedRun,
 	RepeatPlan,
 	SourceRow,
 	YearTurnCheck,
@@ -22,7 +23,7 @@ from nexthrph.advisory import (
 	is_scheduled_open,
 	payroll_submit_block,
 	pin_target,
-	shared_copy_status,
+	shared_open_decision,
 	template_run,
 )
 
@@ -186,32 +187,38 @@ def _insert_run(run_type: str, opened, repeat_name: str) -> None:
 
 
 def _run_opened_on(run_type: str, opened, repeat_name: str) -> bool:
-	"""True when today's shared run already exists for this Auto Repeat.
-
-	A company run is left alone. A company-less draft with no link is claimed,
-	so a later pass the same day does not insert a second shared copy.
-	"""
+	"""True when today's shared run already exists for this Auto Repeat."""
 	rows = frappe.db.get_all(
 		DOCTYPE,
 		filters={"run_type": run_type, "opened_on": opened, "is_template": 0},
-		fields=["name", "auto_repeat", "company"],
+		fields=["name", "auto_repeat", "company", "payroll_month"],
+		order_by="creation asc",
 		ignore_permissions=True,
 	)
-	opened_shared = False
-	for row in rows:
-		status = shared_copy_status(row.auto_repeat, row.company, repeat_name)
-		if status == "manual":
-			continue
-		if status == "adopt":
-			frappe.db.set_value(
-				DOCTYPE,
-				row.name,
-				"auto_repeat",
-				repeat_name,
-				update_modified=False,
-			)
-		opened_shared = True
-	return opened_shared
+	opened_runs = [
+		OpenedRun(
+			name=row.name,
+			auto_repeat=row.auto_repeat or "",
+			company=row.company or "",
+			payroll_month=getdate(row.payroll_month) if row.payroll_month else None,
+		)
+		for row in rows
+	]
+	already_open, claim = shared_open_decision(
+		opened_runs,
+		run_type=run_type,
+		opened_on=opened,
+		repeat_name=repeat_name,
+	)
+	if claim:
+		frappe.db.set_value(
+			DOCTYPE,
+			claim,
+			"auto_repeat",
+			repeat_name,
+			update_modified=False,
+		)
+	return already_open
 
 
 def _linked_check(name: str | None) -> LinkedCheck | None:

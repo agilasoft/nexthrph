@@ -171,6 +171,14 @@ class OpenEffectivity:
 
 
 @dataclass(frozen=True)
+class OpenedRun:
+	name: str
+	auto_repeat: str = ""
+	company: str = ""
+	payroll_month: date | None = None
+
+
+@dataclass(frozen=True)
 class RepeatPlan:
 	run_type: str
 	frequency: str
@@ -344,6 +352,37 @@ def shared_copy_status(
 	if (auto_repeat or "").strip() or (company or "").strip():
 		return "manual"
 	return "adopt"
+
+
+def shared_open_decision(
+	rows: Sequence[OpenedRun],
+	*,
+	run_type: str,
+	opened_on: date,
+	repeat_name: str,
+) -> tuple[bool, str | None]:
+	"""Whether today's shared copy exists, and which draft to claim.
+
+	A document that already has this Auto Repeat's link counts, and no other
+	draft is claimed. Otherwise, on a scheduled open day only, one company-less
+	draft whose payroll month is the month this opening clears is claimed.
+	A company run, a different month, and a catch-up on any other day are left
+	alone. The insert sets the link before an officer can assign a company, so
+	a run that already names a company is not this shared copy.
+	"""
+	expected = payroll_month_for(run_type, opened_on)
+	adoptable: list[str] = []
+	for row in rows:
+		status = shared_copy_status(row.auto_repeat, row.company, repeat_name)
+		if status == "linked":
+			return True, None
+		if status != "adopt" or row.payroll_month is None:
+			continue
+		if month_start(row.payroll_month) == expected:
+			adoptable.append(row.name)
+	if is_scheduled_open(run_type, opened_on) and adoptable:
+		return True, adoptable[0]
+	return False, None
 
 
 def change_blocks_payroll(check_company: str | None, payroll_company: str) -> bool:
