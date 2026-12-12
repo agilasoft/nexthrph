@@ -325,12 +325,25 @@ def is_scheduled_open(run_type: str, day: date) -> bool:
 
 
 def is_this_repeats_copy(auto_repeat: str | None, repeat_name: str) -> bool:
-	"""The shared scheduled run is the document this Auto Repeat opened.
-
-	A manual catch-up, or one company's own run, has no Auto Repeat link and
-	does not stand in for that shared copy.
-	"""
+	"""True when this document is already the copy that Auto Repeat opened."""
 	return bool(auto_repeat) and auto_repeat == repeat_name
+
+
+def shared_copy_status(
+	auto_repeat: str | None, company: str | None, repeat_name: str
+) -> str:
+	"""How a non-template run opened today relates to this Auto Repeat.
+
+	``linked`` is already this repeat's copy. ``adopt`` is a company-less draft
+	with no link, including one an earlier fallback inserted before the link
+	was stored: claim it instead of opening a second shared run. ``manual`` is
+	a company run, or another Auto Repeat, and does not stand in for this one.
+	"""
+	if is_this_repeats_copy(auto_repeat, repeat_name):
+		return "linked"
+	if (auto_repeat or "").strip() or (company or "").strip():
+		return "manual"
+	return "adopt"
 
 
 def change_blocks_payroll(check_company: str | None, payroll_company: str) -> bool:
