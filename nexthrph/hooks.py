@@ -14,7 +14,8 @@ after_install = "nexthrph.install.after_install"
 after_migrate = "nexthrph.advisory_desk.maintain_auto_repeats"
 
 # Subtract employee statutory shares from the annual exemption, and refuse a
-# negative net. The class is imported only when Frappe loads a Salary Slip.
+# negative net. Validation also writes the calculator lines. The class is
+# imported only when Frappe loads a Salary Slip.
 override_doctype_class = {
 	"Salary Slip": "nexthrph.salary_slip_override.PhilippineSalarySlip",
 }
@@ -24,7 +25,10 @@ doc_events = {
 		"before_submit": "nexthrph.salary_slip_override.before_submit",
 	},
 	"Payroll Entry": {
-		"before_submit": "nexthrph.advisory_desk.before_payroll_submit",
+		"before_submit": [
+			"nexthrph.advisory_desk.before_payroll_submit",
+			"nexthrph.payroll_desk.before_payroll_submit",
+		],
 	},
 }
 

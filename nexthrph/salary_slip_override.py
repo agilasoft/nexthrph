@@ -2,9 +2,10 @@
 
 Employee statutory shares already deducted this calendar year are added to the
 annual exemption once, so Frappe's withholding sees a base net of those shares.
-Future months' contributions are not estimated. December and separation
-annualization is the true-up. The negative-net cap runs after the standard
-validation and again before submit.
+Future months' contributions are not estimated. After Frappe rebuilds the slip,
+payroll submit writes DOLE premiums, statutory shares, 13th-month pay when the
+run includes it, and the December or separation true-up. The negative-net cap
+runs after that and again before submit.
 """
 
 from __future__ import annotations
@@ -23,9 +24,22 @@ _STATUTORY = ("SSS_EE", "SSS_MPF_EE", "PHIC_EE", "HDMF_EE")
 class PhilippineSalarySlip(SalarySlip):
 	def validate(self) -> None:
 		super().validate()
+		from nexthrph.payroll_desk import apply_slip_on_validate
+
+		# None means this slip is not part of a payroll entry, so the calculators stay off it.
+		withholding_replaced = apply_slip_on_validate(self)
+		if withholding_replaced is not None:
+			# Premiums are on the slip only after the rebuild above. Recompute Frappe's
+			# slab from those rows, unless December or final pay already replaced WHT.
+			refresher = self.set_net_pay if withholding_replaced else self.calculate_net_pay
+			refresher()
 		message = apply_slip_controls(self)
 		if message:
 			frappe.throw(message)
+		if withholding_replaced is not None:
+			self.compute_year_to_date()
+			self.compute_month_to_date()
+			self.compute_component_wise_year_to_date()
 
 	def get_total_exemption_amount(self):
 		try:

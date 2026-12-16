@@ -30,8 +30,9 @@ FIXTURES = os.path.join(APP_ROOT, "fixtures")
 DATA = os.path.join(APP_ROOT, "data")
 
 PREMIUM_GAP = (
-	"No Salary Component formula. nexthrph.premium.price_dole_premium_matrix "
-	"prices the handbook row and the amount is booked as Additional Salary. "
+	"No Salary Component formula. Payroll submit calls "
+	"nexthrph.premium.price_dole_premium_matrix for the attendance in the period "
+	"and writes the amount on the slip. "
 	"Overtime hours are not inside monthly basic, so the default pays the full "
 	"statutory multiple. overtime_hours_in_basic pays only the extra slice when "
 	"basic already contained those hours."
@@ -50,9 +51,8 @@ RET_GAP = (
 )
 
 SECOND_CUTOFF = (
-	"Not on the bimonthly structure. Book the full monthly amount as Additional "
-	"Salary on the second cutoff only, from the whole month. The first cutoff "
-	"does not deduct it."
+	"Not on the bimonthly structure. Payroll submit writes the full monthly amount "
+	"on the second cutoff only, from the whole month. The first cutoff does not deduct it."
 )
 
 
@@ -590,7 +590,18 @@ def custom_fields() -> list[dict]:
 					"of the month is not submitted while the link is empty or the run is "
 					"still Draft, In review, or Change pending."
 				),
-			}
+			},
+			{
+				"fieldname": "includes_thirteenth",
+				"fieldtype": "Check",
+				"label": "This Run Includes 13th Month",
+				"default": "0",
+				"description": (
+					"Check when this payroll run pays 13th-month pay. Submit calls "
+					"thirteenth_month_pay and writes TH13 and TH13_TX. A December payroll "
+					"does not pay it unless this is checked."
+				),
+			},
 		],
 	)
 	salary_slip = _chain(
@@ -630,6 +641,16 @@ def custom_fields() -> list[dict]:
 				"label": "Net Pay Note",
 				"read_only": 1,
 				"description": "A zero net pay needs a written reason before submit.",
+			},
+			{
+				"fieldname": "ph_calculator_note",
+				"fieldtype": "Small Text",
+				"label": "Calculator Note",
+				"read_only": 1,
+				"description": (
+					"What payroll submit did with premiums, statutory shares, "
+					"13th-month pay, and December annualization. Blank rates are not filled here."
+				),
 			},
 		],
 	)
@@ -884,7 +905,7 @@ def salary_components() -> list[dict]:
 			"13th Month within Basket",
 			"TH13",
 			"Earning",
-			"Not a formula of base divided by 12. thirteenth_month_pay sums basic earned on submitted slips for the calendar year, divides by 12, subtracts installments, and splits the balance against the transcribed exclusion basket. Book TH13 for the portion that still fits. Not a basis for SSS, PhilHealth, or Pag-IBIG.",
+			"Not a formula of base divided by 12. thirteenth_month_pay sums basic earned on submitted slips for the calendar year, divides by 12, subtracts installments, and splits the balance against the transcribed exclusion basket. Payroll submit writes TH13 when the payroll entry includes 13th-month pay. A blank basket does not split the amount. Not a basis for SSS, PhilHealth, or Pag-IBIG.",
 		),
 		_component(
 			"13th Month and Other Benefits Excess",
@@ -932,7 +953,7 @@ def salary_components() -> list[dict]:
 			"PhilHealth Employee Share",
 			"PHIC_EE",
 			"Deduction",
-			"Employee half when Company phic_equal_sharing is set, on monthly basic salary bounded by the floor and ceiling transcribed from PhilHealth Advisory No. 2025-0002 and Advisory No. 2026-0042. Not prorated by payment days. No formula is stored, because a formula cannot read a Company custom field unless custom code puts it on the slip. "
+			"Employee half when Company phic_equal_sharing is set, on monthly basic salary bounded by the floor and ceiling transcribed from PhilHealth Advisory No. 2025-0002 and Advisory No. 2026-0042. Not prorated by payment days. No formula is stored. Payroll submit writes the share on the slip. "
 			+ SECOND_CUTOFF,
 		),
 		_component(
@@ -970,7 +991,7 @@ def salary_components() -> list[dict]:
 			"Withholding Tax on Compensation",
 			"WHT",
 			"Deduction",
-			"Variable based on taxable salary. Needs an Income Tax Slab on every Salary Structure Assignment once this component is used. The slab is created only after PH Withholding Table is transcribed. Standard Tax Exemption Amount stays 0. Frappe's projection is not a centavo match to the BIR frequency table. December and separation annualization is custom code.",
+			"Variable based on taxable salary. Needs an Income Tax Slab on every Salary Structure Assignment once this component is used. The slab is created only after PH Withholding Table is transcribed. Standard Tax Exemption Amount stays 0. Frappe's projection is not a centavo match to the BIR frequency table. Payroll submit replaces this line with december_annualization on the closing December slip and on final pay. The delta is not added on top of the figure already on the line.",
 			variable_tax=True,
 			income_tax=True,
 		),
