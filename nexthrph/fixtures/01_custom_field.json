@@ -1325,6 +1325,18 @@
   },
   {
     "doctype": "Custom Field",
+    "name": "Payroll Entry-includes_thirteenth",
+    "dt": "Payroll Entry",
+    "module": "NextHR PH",
+    "insert_after": "advisory_check",
+    "fieldname": "includes_thirteenth",
+    "fieldtype": "Check",
+    "label": "This Run Includes 13th Month",
+    "default": "0",
+    "description": "Check when this payroll run pays 13th-month pay. Submit calls thirteenth_month_pay and writes TH13 and TH13_TX. A December payroll does not pay it unless this is checked."
+  },
+  {
+    "doctype": "Custom Field",
     "name": "Salary Slip-ph_control_section",
     "dt": "Salary Slip",
     "module": "NextHR PH",
@@ -1381,5 +1393,17 @@
     "label": "Net Pay Note",
     "read_only": 1,
     "description": "A zero net pay needs a written reason before submit."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Salary Slip-ph_calculator_note",
+    "dt": "Salary Slip",
+    "module": "NextHR PH",
+    "insert_after": "ph_net_pay_note",
+    "fieldname": "ph_calculator_note",
+    "fieldtype": "Small Text",
+    "label": "Calculator Note",
+    "read_only": 1,
+    "description": "What payroll submit did with premiums, statutory shares, 13th-month pay, and December annualization. Blank rates are not filled here."
   }
 ]

@@ -64,7 +64,7 @@ The unit tests do not need a site. They fail if a loaded row does not match the 
 
 Withholding does not treat that half as one of 24 periods. Monthly payroll counts calendar months. Bimonthly uses the same day-count as Fortnightly: payroll-period days divided by this slip's length. A calendar year is 365 or 366 days, and a cutoff is 13 to 16 days, so the multiplier is `365 / 15`, `365 / 16`, `365 / 13`, and so on. Future periods repeat this slip's full amount `round(remaining) - 1` times. A fully paid 13- to 16-day cutoff therefore does not annualize to a year of the monthly assignment. The tax agent's written acceptance, and the December true-up, still apply. The annual brackets are on `PH Withholding Table`. Installed names look like `PH Monthly-Paid Rank and File - Your Company`.
 
-No daily-paid structure. No COLA, allowance, de minimis, premium, 13th-month, or statutory component on the structure. SSS, PhilHealth, and Pag-IBIG are Additional Salary on the **second** bimonthly cutoff only, for the full month, using the transcribed figures. SSS is never a percent of basic.
+No daily-paid structure. No COLA, allowance, de minimis, premium, 13th-month, or statutory component on the structure. Payroll submit writes SSS, PhilHealth, and Pag-IBIG on the **second** bimonthly cutoff only, for the full month, using the transcribed figures. SSS is never a percent of basic. The first cutoff does not deduct them.
 
 **Other master data.** Notifications to HR Manager 30 days before `probation_end_date`, and on `regularization_review_date`. They do not change the employment type. A new Statutory Advisory Check emails HR User, and a move to Change pending emails HR Manager. Workflow `PH Payroll Entry Review` is **inactive**. When you activate it, HR User sends the entry for review and a different user with HR Manager submits (`allow_self_approval` is off on that transition). HR Manager cancels a submitted entry with `PH Cancel Payroll`, which moves it to `PH Cancelled` (docstatus 2). Frappe rejects a cancel that leaves the entry on `PH Submitted`, because that state still requires docstatus 1. Confirm the installed Payroll Entry accepts a workflow before activating it.
 
@@ -102,14 +102,14 @@ These are the package defaults, not a signed go-live.
 | Managerial frequency | Monthly, and only for employees whose Article 82 tests are filled in. |
 | Pay basis | Structure A uses factor 365 and pays unworked special days inside basic. No daily-paid structure. |
 | Regions and branches | None created. Wage fields are blank. |
-| Rest day and hours | One ordinary eight-hour shift. Excess over eight is overtime, priced by hand. Weekly offs are not on the holiday list until the establishment names them. |
+| Rest day and hours | One ordinary eight-hour shift. Excess over eight is overtime. Payroll submit prices it from attendance. Weekly offs are not on the holiday list until the establishment names them. |
 | Tardiness | No deduction component. |
 | Attendance versus leave | Not chosen. Auto attendance is off. |
 | Allowances | Only basic and withholding are on the structures. The taxable-allowance component is disabled. |
 | De minimis ceilings | Company defaults from RR No. 29-2025 (27 October 2025). The monthly medical-dependents field is P333.00. The same paragraph also states P2,000 per semester. |
 | SIL versus vacation leave | Both types exist. Neither is allocated until O9 is chosen. Accrual defaults to the anniversary grant of five days after 365 days. Proportionate accrual is the other setting. |
 | Policy leave days | No leave policy and no balances. |
-| 13th month | Rank-and-file only, single December release, not a monthly formula. COLA is not in the base. |
+| 13th month | Rank-and-file only, single December release, not a monthly formula. COLA is not in the base. Payroll submit writes it when the payroll entry includes 13th-month pay. |
 | Tax method | Slab plus a later true-up. The annual register is transcribed. The draft Income Tax Slab is created by the command above. Go-live withholding also needs the tax agent's name, date, and acceptance check. That check records a sign-off. |
 | PhilHealth on a partial month | Not prorated by payment days. The component does not depend on payment days. |
 | SSS compensation | The overtime-inclusion check is off, so the MSC base is basic only. 13th-month pay stays out. |
@@ -132,7 +132,7 @@ O1–O24 are Company fields. Where the package states a default, that default is
 
 ## Calculators
 
-`nexthrph.gaps` is the same entry point as the modules below. The functions take plain values and return amounts. They do not need a site. On a site, Salary Slip validation stores the adjusted tax base and refuses a negative net. `get_total_exemption_amount` adds employee statutory shares already deducted in the calendar year. It does not estimate future months. Call `december_annualization` for the December or separation true-up and book the delta on WHT. Do not add that delta on top of a WHT line that is already Frappe's figure; `withholding_delta` is the difference.
+`nexthrph.gaps` is the same entry point as the modules below. The functions take plain values and return amounts. They do not need a site. On a site, Salary Slip validation stores the adjusted tax base, refuses a negative net, and payroll submit writes the calculator lines so an officer does not retype them: DOLE premiums from attendance, SSS, PhilHealth, and Pag-IBIG shares, 13th-month pay when the payroll entry includes it, and December annualization on the closing slip and on final pay. `get_total_exemption_amount` adds employee statutory shares already deducted in the calendar year. It does not estimate future months. `withholding_delta` replaces the draft WHT line. It is not added on top of the figure already there.
 
 | Need | Function |
 | --- | --- |
