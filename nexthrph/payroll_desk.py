@@ -11,7 +11,12 @@ from datetime import datetime, timedelta
 import frappe
 from frappe.utils import get_datetime, getdate
 
-from nexthrph.employer_choices import PHILHEALTH_FULL_MONTH, PRIOR_TAXABLE, STATUTORY_SECOND_CUTOFF
+from nexthrph.employer_choices import (
+	PHILHEALTH_FULL_MONTH,
+	PRIOR_TAXABLE,
+	STATUTORY_SECOND_CUTOFF,
+	require_payroll_input,
+)
 from nexthrph.payroll_submit import (
 	AttendanceDay,
 	DetailRow,
@@ -90,6 +95,7 @@ def _includes_thirteenth(slip) -> bool:
 
 def _policy(company_name: str) -> PayrollPolicy:
 	company = frappe.get_doc("Company", company_name)
+	require_payroll_input(company.get("o6_payroll_input"))
 	return PayrollPolicy(
 		sss_rows=_sss_rows(),
 		brackets=_brackets(),
@@ -147,6 +153,8 @@ def _draft_from_slip(slip) -> SlipDraft:
 		attendance=_attendance_days(employee, start, end),
 		prior_slips=_prior_slips(slip, start, end),
 		final_pay=final_pay,
+		separation_ground=employee.get("separation_ground") or None,
+		date_of_birth=getdate(employee.date_of_birth) if employee.get("date_of_birth") else None,
 		service_start=service_start,
 		service_end=service_end,
 		previous_employer_compensation=employee.get("previous_employer_compensation"),

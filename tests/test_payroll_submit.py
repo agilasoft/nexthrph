@@ -20,6 +20,7 @@ from nexthrph.payroll_submit import (
 	DEDUCTION_COMPONENTS,
 	EARNING_COMPONENTS,
 	EMPLOYER_COMPONENTS,
+	EXIT_COMPONENTS,
 	AttendanceDay,
 	DetailRow,
 	PayrollPolicy,
@@ -34,7 +35,9 @@ from nexthrph.payroll_submit import (
 	intervals_from_punches,
 	meal_interval,
 )
+from nexthrph.holiday_gate import require_complete_holiday_list
 from nexthrph.premium import DayFact, price_dole_premium_matrix
+from nexthrph.separation import retirement_pay, separation_pay
 from nexthrph.sss_lookup import SSSRow, sss_shares_for_cutoff
 from nexthrph.tax import Bracket, december_annualization
 from nexthrph.thirteenth import EarningLine, SlipSlice, thirteenth_month_pay
@@ -574,7 +577,7 @@ class ThirteenthAndAnnualizationTests(unittest.TestCase):
 class CatalogAndBlankTests(unittest.TestCase):
 	def test_component_names_match_the_fixture(self) -> None:
 		by_abbr = {row["salary_component_abbr"]: row for row in _load("03_salary_component.json")}
-		catalog = {**EARNING_COMPONENTS, **DEDUCTION_COMPONENTS, **EMPLOYER_COMPONENTS}
+		catalog = {**EARNING_COMPONENTS, **EXIT_COMPONENTS, **DEDUCTION_COMPONENTS, **EMPLOYER_COMPONENTS}
 		sides = {
 			"Earning": "earning",
 			"Deduction": "deduction",
@@ -612,6 +615,16 @@ class CatalogAndBlankTests(unittest.TestCase):
 			hooks = handle.read()
 		self.assertIn("nexthrph.advisory_desk.before_payroll_submit", hooks)
 		self.assertIn("nexthrph.payroll_desk.before_payroll_submit", hooks)
+		self.assertIn("nexthrph.holiday_desk.before_holiday_list_assignment", hooks)
+		with open(os.path.join(ROOT, "nexthrph", "payroll_desk.py"), encoding="utf-8") as handle:
+			desk = handle.read()
+		self.assertIn("require_payroll_input", desk)
+		with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as handle:
+			readme = handle.read()
+		self.assertNotIn("width 0", readme)
+		self.assertIn("September 2021", readme)
+		self.assertIn("version 7.3", readme.lower())
+		self.assertIn("not in the layout", readme)
 
 	def test_frappe_shaped_slip_appends_rows(self) -> None:
 		slip = _FrappeSlip(
@@ -628,6 +641,96 @@ class CatalogAndBlankTests(unittest.TestCase):
 		self.assertEqual(len(_rows(slip, "SSS_EE", "deductions")), 1)
 		self.assertEqual(len(_rows(slip, "SSS_ER", "employer_contributions")), 1)
 		self.assertTrue(slip.appended)
+
+
+class ExitPayTests(unittest.TestCase):
+	def test_redundancy_on_final_pay_matches_separation_pay(self) -> None:
+		slip = _slip(
+			start=date(2026, 3, 1),
+			end=date(2026, 3, 12),
+			final_pay=True,
+			separation_ground="Redundancy",
+			service_start=date(2024, 1, 1),
+			service_end=date(2026, 3, 12),
+			earnings=[
+				_row("BASIC", Decimal("10000"), tax=True, component="Basic Pay"),
+				_row("SEP_TX", Decimal("50"), tax=True, component="Separation or Gratuity Taxable"),
+			],
+		)
+		expected = separation_pay(
+			ground="Redundancy",
+			date_of_joining=date(2024, 1, 1),
+			separation_date=date(2026, 3, 12),
+			monthly_basic=Decimal("20000"),
+		)
+		apply_slip(slip, _policy(), includes_thirteenth=False)
+		self.assertEqual(_one(slip, "SEP_PAY").amount, expected.amount)
+		self.assertEqual(_one(slip, "SEP_PAY").is_tax_applicable, 0)
+		self.assertEqual(_rows(slip, "SEP_TX"), [])
+		self.assertEqual(_rows(slip, "RET_PAY"), [])
+
+	def test_a_blank_ground_leaves_a_typed_line(self) -> None:
+		slip = _slip(
+			final_pay=True,
+			earnings=[
+				_row("BASIC", Decimal("20000"), tax=True, component="Basic Pay"),
+				_row("SEP_PAY", Decimal("80"), component="Separation Pay Excluded"),
+			],
+		)
+		apply_slip(slip, _policy(), includes_thirteenth=False)
+		self.assertEqual(_one(slip, "SEP_PAY").amount, Decimal("80"))
+		self.assertIn("Separation ground is blank", slip.ph_calculator_note)
+
+	def test_a_ground_on_an_ordinary_slip_is_not_paid(self) -> None:
+		slip = _slip(separation_ground="Redundancy", service_start=date(2020, 1, 1))
+		apply_slip(slip, _policy(), includes_thirteenth=False)
+		self.assertEqual(_rows(slip, "SEP_PAY"), [])
+
+	def test_resignation_without_a_policy_amount_keeps_a_typed_line(self) -> None:
+		slip = _slip(
+			final_pay=True,
+			separation_ground="Resignation",
+			service_start=date(2020, 1, 1),
+			service_end=date(2026, 3, 31),
+			earnings=[
+				_row("BASIC", Decimal("20000"), tax=True, component="Basic Pay"),
+				_row("SEP_TX", Decimal("75"), tax=True, component="Separation or Gratuity Taxable"),
+			],
+		)
+		apply_slip(slip, _policy(), includes_thirteenth=False)
+		self.assertEqual(_one(slip, "SEP_TX").amount, Decimal("75"))
+		self.assertIn("No statutory separation pay", slip.ph_calculator_note)
+
+	def test_retirement_matches_the_formula_and_a_missing_birth_date_still_books_it(self) -> None:
+		slip = _slip(
+			final_pay=True,
+			separation_ground="Retirement",
+			service_start=date(2010, 6, 1),
+			service_end=date(2026, 3, 31),
+		)
+		expected = retirement_pay(
+			date_of_joining=date(2010, 6, 1),
+			retirement_date=date(2026, 3, 31),
+			pay_basis="Monthly-paid",
+			monthly_basic=Decimal("20000"),
+			eemr_factor=365,
+		)
+		apply_slip(slip, _policy(), includes_thirteenth=False)
+		self.assertEqual(_one(slip, "RET_PAY").amount, expected.amount)
+		self.assertEqual(_one(slip, "RET_PAY").is_tax_applicable, 0)
+		self.assertIn("Age was not supplied", slip.ph_calculator_note)
+
+	def test_joining_date_is_required_before_an_exit_amount(self) -> None:
+		slip = _slip(final_pay=True, separation_ground="Retrenchment")
+		with self.assertRaises(ValueError) as raised:
+			apply_slip(slip, _policy(), includes_thirteenth=False)
+		self.assertIn("Date of joining is blank", str(raised.exception))
+
+	def test_an_incomplete_holiday_list_is_not_assigned(self) -> None:
+		with self.assertRaises(ValueError) as raised:
+			require_complete_holiday_list(0)
+		self.assertIn("No holiday date was added", str(raised.exception))
+		require_complete_holiday_list(1)
 
 
 class _FrappeSlip(SlipDraft):
