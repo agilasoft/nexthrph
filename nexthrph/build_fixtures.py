@@ -40,13 +40,15 @@ PREMIUM_GAP = (
 
 SEP_GAP = (
 	"nexthrph.separation.separation_pay computes Articles 298 and 299. "
-	"Book SEP_PAY for an authorized cause, death, or disease. "
+	"Payroll submit writes SEP_PAY or SEP_TX on final pay when the separation ground is set. "
+	"A blank ground does not invent an amount. A blank policy amount is not a company plan. "
 	"Full and Final Statement still only settles the amount already entered."
 )
 
 RET_GAP = (
 	"nexthrph.separation.retirement_pay computes daily basic rate times 22.5 "
-	"times credited years. COLA is outside that rate. Book RET_PAY. "
+	"times credited years. COLA is outside that rate. Payroll submit writes RET_PAY "
+	"on final pay when the ground is Retirement. "
 	"Do not use an untested Gratuity Rule in place of this formula."
 )
 

@@ -30,6 +30,9 @@ doc_events = {
 			"nexthrph.payroll_desk.before_payroll_submit",
 		],
 	},
+	"Holiday List Assignment": {
+		"validate": "nexthrph.holiday_desk.before_holiday_list_assignment",
+	},
 }
 
 scheduler_events = {

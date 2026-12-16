@@ -151,16 +151,16 @@ O1–O24 are Company fields. Where the package states a default, that default is
 | Service incentive leave accrual | `nexthrph.sil.accrued_service_incentive_leave` |
 | Negative net | `nexthrph.net_pay.cap_negative_net_pay` |
 | 1601-C support, 2316 field list, alphalist columns, SSS list, PhilHealth list, Pag-IBIG list, DOLE 13th-month list, generic bank advice | `nexthrph.filings` |
-| Positional alphalist DAT, after the annex widths are pasted | `nexthrph.filings.emit_alphalist_dat` |
-| 2316 item values; coordinates when the layout has them | `nexthrph.filings.map_form_2316` |
+| Positional alphalist DAT from the RMC No. 25-2024 annex. Version 7.3 widths are not in the layout | `nexthrph.filings.emit_alphalist_dat` |
+| 2316 item values. Coordinates stay null | `nexthrph.filings.map_form_2316` |
 
 Where the package states two lawful readings, `nexthrph.readings` records the one these functions follow.
 
 ## Still needs an official table pasted in
 
-- The daily BIR withholding rows. Annex E of RR No. 11-2018 prints `P 6,034.00.30` in daily column 6, which is not one amount.
-- Alphalist DAT widths, formats, issuance reference, file-name confirmation, and schedule numbers. Revenue Memorandum Circular No. 61-2024 (13 May 2024) requires the annex of Alphalist module Version 7.3, and Revenue Memorandum Circular No. 25-2024 published an earlier structure. The annex changes with the module, and neither circular states the column widths in this repository, so `nexthrph/layouts/alphalist_1604c.json` ships with width 0. `emit_alphalist_dat` writes a fixed-width file after that paste.
-- 2316 print coordinates. Revenue Memorandum Circular No. 100-2019 circularizes BIR Form No. 2316 January 2018 (ENCS) and is the source of the item numbers in `nexthrph/layouts/bir_form_2316.json`. That circular does not publish coordinates, and a later ENCS moves the boxes, so page, x, and y are null until the employer fills them from the PDF they print.
+- The daily BIR withholding rows. Annex E of RR No. 11-2018 prints `P 6,034.00.30` in daily column 6, which is not one amount. The Daily register stays empty.
+- Alphalist module version 7.3 widths. `nexthrph/layouts/alphalist_1604c.json` is the RMC No. 25-2024 Annex A structure, and Annex B names the file. Those widths are filled. RMC No. 61-2024 says version 7.3 revised the file structures. That circular's PDF is one page and has no annex, so those widths are not in the layout. Do not paste over the 25-2024 widths.
+- Form 2316 coordinates. `nexthrph/layouts/bir_form_2316.json` follows BIR Form No. 2316 September 2021 (ENCS). Page, x, and y are null on every item. The form does not print coordinates. Revenue Memorandum Circular No. 100-2019 circularized the January 2018 ENCS, which is not the item map in this file.
 - A bank's own column layout, passed to `render_bank_layout`. The generic CSV does not stand in for that file. No named bank layout is shipped.
 - Branch wage-order amounts. The overtime-meal percent is 30. The daily peso minimum is still blank.
 

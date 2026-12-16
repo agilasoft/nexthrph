@@ -5,7 +5,9 @@ not retype them. DOLE premiums come from the attendance days on the slip.
 SSS, PhilHealth, and Pag-IBIG shares are the full month on the second cutoff,
 on a monthly slip, or on final pay. 13th-month pay is written only when that
 run includes it. December annualization replaces this draft's withholding on
-the closing slip of the year and on final pay.
+the closing slip of the year and on final pay. Final pay also writes
+separation or retirement when the separation ground is set. A blank ground
+does not invent an amount.
 
 Wage-order amounts, the daily withholding grid, Form 2316 coordinates, and
 the RMC No. 61-2024 alphalist widths are not read and not filled. A blank
@@ -23,6 +25,7 @@ from nexthrph.contributions import pagibig_premium, philhealth_premium
 from nexthrph.employer_choices import PHILHEALTH_FULL_MONTH, PRIOR_TAXABLE, STATUTORY_SECOND_CUTOFF
 from nexthrph.money import ZERO, centavo, money
 from nexthrph.premium import DayFact, price_dole_premium_matrix
+from nexthrph.separation import retirement_pay, separation_pay
 from nexthrph.slip_controls import apply_slip_controls
 from nexthrph.sss_lookup import SSSRow, classify_cutoff, compensation_for_msc, sss_shares_for_cutoff
 from nexthrph.tax import Bracket, december_annualization
@@ -44,6 +47,11 @@ EARNING_COMPONENTS = {
 	"HOL_DBL": "Double Holiday Adjustment",
 	"TH13": "13th Month within Basket",
 	"TH13_TX": "13th Month and Other Benefits Excess",
+}
+EXIT_COMPONENTS = {
+	"SEP_PAY": "Separation Pay Excluded",
+	"SEP_TX": "Separation or Gratuity Taxable",
+	"RET_PAY": "Retirement Pay",
 }
 DEDUCTION_COMPONENTS = {
 	"SSS_EE": "SSS Employee Share",
@@ -72,12 +80,14 @@ TAXABLE_EARNINGS = frozenset(
 		"HOL_UNW",
 		"HOL_DBL",
 		"TH13_TX",
+		"SEP_TX",
 	}
 )
 PREMIUM_ABBRS = frozenset(name for name in EARNING_COMPONENTS if name not in ("TH13", "TH13_TX"))
 STATUTORY_EE = frozenset({"SSS_EE", "SSS_MPF_EE", "PHIC_EE", "HDMF_EE"})
 STATUTORY_ER = frozenset(EMPLOYER_COMPONENTS)
 THIRTEENTH_ABBRS = frozenset({"TH13", "TH13_TX"})
+EXIT_ABBRS = frozenset(EXIT_COMPONENTS)
 _CHILD = {
 	"earning": "earnings",
 	"deduction": "deductions",
@@ -135,6 +145,8 @@ class SlipDraft:
 	attendance: list[AttendanceDay] = field(default_factory=list)
 	prior_slips: list[PriorSlip] = field(default_factory=list)
 	final_pay: bool = False
+	separation_ground: str | None = None
+	date_of_birth: date | None = None
 	service_start: date | None = None
 	service_end: date | None = None
 	previous_employer_compensation: object = 0
@@ -189,7 +201,7 @@ class DetailRow:
 
 def component_name(abbreviation: str) -> str:
 	base, mwe = _split_mwe(abbreviation)
-	catalog = {**EARNING_COMPONENTS, **DEDUCTION_COMPONENTS, **EMPLOYER_COMPONENTS}
+	catalog = {**EARNING_COMPONENTS, **EXIT_COMPONENTS, **DEDUCTION_COMPONENTS, **EMPLOYER_COMPONENTS}
 	if base not in catalog:
 		raise KeyError(abbreviation)
 	name = catalog[base]
@@ -326,9 +338,11 @@ def apply_slip(
 	_statutory(slip, policy, earnings, owned, amounts, notes)
 	if includes_thirteenth:
 		_thirteenth(slip, policy, earnings, owned, amounts, notes)
-		earnings = _virtual_earnings(slip, owned, [*premium_lines, *_thirteenth_lines(amounts)])
+		extras = [*premium_lines, *_thirteenth_lines(amounts)]
 	else:
-		earnings = _virtual_earnings(slip, owned, premium_lines)
+		extras = list(premium_lines)
+	extras.extend(_exit_pay(slip, policy, owned, amounts, notes))
+	earnings = _virtual_earnings(slip, owned, extras)
 	withholding_replaced = closes_calendar_year(slip.end) or slip.final_pay
 	if withholding_replaced:
 		_annualize(slip, policy, earnings, amounts, owned, notes)
@@ -565,6 +579,77 @@ def _thirteenth(
 		amounts["TH13"] = result.th13
 	if result.th13_tx != 0:
 		amounts["TH13_TX"] = result.th13_tx
+
+
+def _exit_pay(
+	slip: SlipDraft,
+	policy: PayrollPolicy,
+	owned: set[str],
+	amounts: dict[str, Decimal],
+	notes: list[str],
+) -> list[EarningLine]:
+	"""Statutory separation or retirement on final pay. A blank ground writes nothing."""
+	if not slip.final_pay:
+		return []
+	ground = (slip.separation_ground or "").strip()
+	if not ground:
+		notes.append(
+			"Separation ground is blank. Final pay did not compute separation or retirement."
+		)
+		return []
+	if slip.service_start is None:
+		raise ValueError(
+			"Date of joining is blank. Final pay cannot compute separation or retirement."
+		)
+	if slip.monthly_basic is None or slip.monthly_basic == "":
+		raise ValueError(
+			"Monthly basic is blank. Final pay cannot compute separation or retirement."
+		)
+	separation_date = slip.service_end or slip.end
+	if ground == "Retirement":
+		result = retirement_pay(
+			date_of_joining=slip.service_start,
+			retirement_date=separation_date,
+			pay_basis=slip.pay_basis or "Monthly-paid",
+			monthly_basic=slip.monthly_basic,
+			daily_rate=slip.daily_rate,
+			eemr_factor=policy.eemr_factor,
+			date_of_birth=slip.date_of_birth,
+		)
+		notes.append(result.note)
+		if result.component is None or result.amount == 0:
+			return []
+		owned.update(EXIT_ABBRS)
+		amounts[result.component] = result.amount
+		return [
+			EarningLine(
+				result.component,
+				result.amount,
+				tax_applicable=component_tax_applicable(result.component),
+			)
+		]
+	result = separation_pay(
+		ground=ground,
+		date_of_joining=slip.service_start,
+		separation_date=separation_date,
+		monthly_basic=slip.monthly_basic,
+	)
+	notes.append(result.note)
+	if ground == "Closure or cessation":
+		notes.append(
+			"Serious-losses closure was not flagged, so this was not treated as that case."
+		)
+	if result.component is None or result.amount == 0:
+		return []
+	owned.update(EXIT_ABBRS)
+	amounts[result.component] = result.amount
+	return [
+		EarningLine(
+			result.component,
+			result.amount,
+			tax_applicable=component_tax_applicable(result.component),
+		)
+	]
 
 
 def _annualize(
